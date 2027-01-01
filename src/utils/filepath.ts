@@ -1,3 +1,4 @@
+const logger = console;
 /**
  * @module
  * FilePath utility.
@@ -10,8 +11,10 @@ type FilePathOptions = {
 }
 
 export const getFilePath = (options: FilePathOptions): string | undefined => {
+  logger.debug(`>>> Entering getFilePath(options=<${typeof options}>)`, { "event.action": "getFilePath" });
   let filename = options.filename
   const defaultDocument = options.defaultDocument || 'index.html'
+  logger.debug(`getFilePath(options=<${typeof options}>): defaultDocument → <${typeof defaultDocument}>`, { "event.action": "getFilePath" });
 
   if (filename.endsWith('/')) {
     // /top/ => /top/index.html
@@ -26,14 +29,17 @@ export const getFilePath = (options: FilePathOptions): string | undefined => {
     filename,
   })
 
+  logger.debug(`<<< Exiting getFilePath(options=<${typeof options}>)`, { "event.action": "getFilePath" });
   return path
 }
 
 export const getFilePathWithoutDefaultDocument = (
   options: Omit<FilePathOptions, 'defaultDocument'>
 ): string | undefined => {
+  logger.debug(`>>> Entering getFilePathWithoutDefaultDocument(options=<${typeof options}>)`, { "event.action": "getFilePathWithoutDefaultDocument" });
   let root = options.root || ''
   let filename = options.filename
+  logger.warn(`getFilePathWithoutDefaultDocument(options=<${typeof options}>): root → <${typeof root}>`, { "event.action": "getFilePathWithoutDefaultDocument" });
 
   if (/(?:^|[\/\\])\.\.(?:$|[\/\\])/.test(filename)) {
     return
@@ -56,5 +62,6 @@ export const getFilePathWithoutDefaultDocument = (
     return
   }
 
+  logger.debug(`<<< Exiting getFilePathWithoutDefaultDocument(options=<${typeof options}>)`, { "event.action": "getFilePathWithoutDefaultDocument" });
   return path
 }

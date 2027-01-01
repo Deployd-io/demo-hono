@@ -3,6 +3,7 @@ import { Hono } from '../../hono'
 import { HTTPException } from '../../http-exception'
 import { jwt } from '.'
 import type { JwtVariables } from '.'
+const logger = console;
 
 describe('JWT', () => {
   describe('Credentials in header', () => {
@@ -22,18 +23,22 @@ describe('JWT', () => {
     })
 
     app.get('/auth/*', (c) => {
+      logger.debug(`>>> Entering GET_auth(c=<${typeof c}>)`, { "event.action": "GET_auth" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-unicode/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth(c=<${typeof c}>)`, { "event.action": "GET_auth" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/nested/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_unicode(c=<${typeof c}>)`, { "event.action": "GET_auth_unicode" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
+      logger.debug(`<<< Exiting GET_nested(c=<${typeof c}>)`, { "event.action": "GET_nested" });
       return c.json(payload)
     })
 
@@ -728,8 +733,10 @@ describe('JWT', () => {
       const app = new Hono<{ Variables: JwtVariables<User> }>()
 
       app.get('/', (c) => {
+        logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
         const payload = c.var.jwtPayload
         expectTypeOf(payload).toEqualTypeOf<User>()
+        logger.debug(`<<< Exiting GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
         return c.json(payload)
       })
     })

@@ -13,11 +13,14 @@ import type { FC, JSXNode, PropsWithChildren, RefObject } from '../../types'
 import { FormContext, registerAction } from '../hooks'
 import type { PreserveNodeType } from '../render'
 import { createPortal, getNameSpaceContext } from '../render'
+const logger = console;
 
 // this function is a testing utility and should not be exported to the user
 export const clearCache = () => {
+  logger.debug('>>> Entering clearCache()', { "event.action": "clearCache" });
   blockingPromiseMap = Object.create(null)
   createdElements = Object.create(null)
+  logger.debug('<<< Exiting clearCache()', { "event.action": "clearCache" });
 }
 
 // this function is exported for testing and should not be used by the user
@@ -62,6 +65,7 @@ const documentMetadataTag = (
   supportSort: boolean,
   supportBlocking: boolean
 ) => {
+  logger.debug(`>>> Entering documentMetadataTag(tag=<${typeof tag}>,props=<${typeof props}>,preserveNodeType=${preserveNodeType},supportSort=${supportSort},supportBlocking=${supportBlocking})`, { "event.action": "documentMetadataTag", "logrite.preserveNodeType": preserveNodeType, "logrite.supportSort": supportSort, "logrite.supportBlocking": supportBlocking });
   if (props?.itemProp) {
     return {
       tag,
@@ -209,6 +213,8 @@ const documentMetadataTag = (
       (resolve, reject) => {
         e.addEventListener('load', resolve)
         e.addEventListener('error', reject)
+        logger.debug('>>> Entering promise()', { "event.action": "promise" });
+        logger.debug('<<< Exiting promise()', { "event.action": "promise" });
       }
     ))
     if (onLoad) {
@@ -222,6 +228,7 @@ const documentMetadataTag = (
 
   if (supportBlocking && blocking === 'render') {
     const key = deDupeKeyMap[tag][0]
+    logger.warn(`documentMetadataTag(tag=<${typeof tag}>,props=<${typeof props}>,preserveNodeType=${preserveNodeType},supportSort=${supportSort},supportBlocking=${supportBlocking}): key → <${typeof key}>`, { "event.action": "documentMetadataTag", "logrite.preserveNodeType": preserveNodeType, "logrite.supportSort": supportSort, "logrite.supportBlocking": supportBlocking });
     if (key && props[key]) {
       const value = props[key]
       const promise = (blockingPromiseMap[value] ||= new Promise<Event>((resolve, reject) => {
@@ -246,8 +253,11 @@ const documentMetadataTag = (
   jsxNode.p = preserveNodeType // preserve for unmounting
   if (element) {
     jsxNode.e = element
+    logger.debug(`documentMetadataTag(tag=<${typeof tag}>,props=<${typeof props}>,preserveNodeType=${preserveNodeType},supportSort=${supportSort},supportBlocking=${supportBlocking}): jsxNode.p → <${jsxNode && typeof jsxNode.p}>`, { "event.action": "documentMetadataTag", "logrite.preserveNodeType": preserveNodeType, "logrite.supportSort": supportSort, "logrite.supportBlocking": supportBlocking });
   }
 
+  logger.debug(`documentMetadataTag(tag=<${typeof tag}>,props=<${typeof props}>,preserveNodeType=${preserveNodeType},supportSort=${supportSort},supportBlocking=${supportBlocking}): jsxNode.e → <${jsxNode && typeof jsxNode.e}>`, { "event.action": "documentMetadataTag", "logrite.preserveNodeType": preserveNodeType, "logrite.supportSort": supportSort, "logrite.supportBlocking": supportBlocking });
+  logger.debug(`<<< Exiting documentMetadataTag(tag=<${typeof tag}>,props=<${typeof props}>,preserveNodeType=${preserveNodeType},supportSort=${supportSort},supportBlocking=${supportBlocking})`, { "event.action": "documentMetadataTag", "logrite.preserveNodeType": preserveNodeType, "logrite.supportSort": supportSort, "logrite.supportBlocking": supportBlocking });
   return createPortal(
     jsxNode,
     head
@@ -255,9 +265,12 @@ const documentMetadataTag = (
   ) as any
 }
 export const title: FC<PropsWithChildren> = (props) => {
+  logger.debug(`>>> Entering title(props=<${typeof props}>)`, { "event.action": "title" });
   const nameSpaceContext = getNameSpaceContext()
   const ns = nameSpaceContext && useContext(nameSpaceContext)
   if (ns?.endsWith('svg')) {
+    logger.debug(`title(props=<${typeof props}>): nameSpaceContext → <${typeof nameSpaceContext}>`, { "event.action": "title" });
+    logger.debug(`title(props=<${typeof props}>): ns.length → ${ns?.length}`, { "event.action": "title" });
     return {
       tag: 'title',
       props,
@@ -266,10 +279,12 @@ export const title: FC<PropsWithChildren> = (props) => {
       ref: (props as any).ref,
     } as unknown as JSXNode
   }
+  logger.debug(`<<< Exiting title(props=<${typeof props}>)`, { "event.action": "title" });
   return documentMetadataTag('title', props, undefined, false, false)
 }
 
 export const script: FC<PropsWithChildren<IntrinsicElements['script']>> = (props) => {
+  logger.debug(`>>> Entering script(props=<${typeof props}>)`, { "event.action": "script" });
   if (!props || ['src', 'async'].some((k) => !props[k])) {
     return {
       tag: 'script',
@@ -278,10 +293,12 @@ export const script: FC<PropsWithChildren<IntrinsicElements['script']>> = (props
       ref: props.ref,
     } as unknown as JSXNode
   }
+  logger.debug(`<<< Exiting script(props=<${typeof props}>)`, { "event.action": "script" });
   return documentMetadataTag('script', props, 1, false, true)
 }
 
 export const style: FC<PropsWithChildren<IntrinsicElements['style']>> = (props) => {
+  logger.debug(`>>> Entering style(props=<${typeof props}>)`, { "event.action": "style" });
   if (!props || !['href', 'precedence'].every((k) => k in props)) {
     return {
       tag: 'style',
@@ -292,10 +309,12 @@ export const style: FC<PropsWithChildren<IntrinsicElements['style']>> = (props) 
   }
   props['data-href'] = props.href
   delete props.href
+  logger.debug(`<<< Exiting style(props=<${typeof props}>)`, { "event.action": "style" });
   return documentMetadataTag('style', props, 2, true, true)
 }
 
 export const link: FC<PropsWithChildren<IntrinsicElements['link']>> = (props) => {
+  logger.debug(`>>> Entering link(props=<${typeof props}>)`, { "event.action": "link" });
   if (
     !props ||
     ['onLoad', 'onError'].some((k) => k in props) ||
@@ -308,10 +327,13 @@ export const link: FC<PropsWithChildren<IntrinsicElements['link']>> = (props) =>
       ref: props.ref,
     } as unknown as JSXNode
   }
+  logger.debug(`<<< Exiting link(props=<${typeof props}>)`, { "event.action": "link" });
   return documentMetadataTag('link', props, 1, isStylesheetLinkWithPrecedence(props), true)
 }
 
 export const meta: FC<PropsWithChildren> = (props) => {
+  logger.debug(`>>> Entering meta(props=<${typeof props}>)`, { "event.action": "meta" });
+  logger.debug(`<<< Exiting meta(props=<${typeof props}>)`, { "event.action": "meta" });
   return documentMetadataTag('meta', props, undefined, false, false)
 }
 
@@ -403,6 +425,7 @@ const formActionableElement = (
       )
     }, [])
 
+    logger.debug(`formActionableElement(tag=<${typeof tag}>): onClick → <${typeof onClick}>`, { "event.action": "formActionableElement" });
     props.ref = composeRef(props.ref, (el: HTMLInputElement) => {
       el.addEventListener('click', onClick)
       return () => {

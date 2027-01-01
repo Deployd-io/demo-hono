@@ -17,14 +17,17 @@ import type {
   ApplyGlobalResponse,
   PickResponseByStatusCode,
 } from './types'
+const logger = console;
 
 class SafeBigInt {
   unsafe = BigInt(42)
 
   toJSON() {
+    logger.debug('>>> Entering toJSON()', { "event.action": "toJSON" });
     return {
       value: '42n',
     }
+    logger.debug('<<< Exiting toJSON()', { "event.action": "toJSON" });
   }
 }
 
@@ -35,9 +38,11 @@ describe('Basic - JSON', () => {
     .post(
       '/posts',
       validator('cookie', () => {
+        logger.debug('>>> Entering POST_posts()', { "event.action": "POST_posts" });
         return {} as {
           debug: string
         }
+        logger.debug('<<< Exiting POST_posts()', { "event.action": "POST_posts" });
       }),
       validator('header', () => {
         return {} as {
@@ -248,9 +253,11 @@ describe('Basic - query, queries, form, path params, header and cookie', () => {
     .put(
       '/posts/:id',
       validator('form', () => {
+        logger.debug('>>> Entering PUT_posts_id()', { "event.action": "PUT_posts_id" });
         return {
           title: 'Hello',
         }
+        logger.debug('<<< Exiting PUT_posts_id()', { "event.action": "PUT_posts_id" });
       }),
       (c) => {
         const data = c.req.valid('form')
@@ -260,9 +267,11 @@ describe('Basic - query, queries, form, path params, header and cookie', () => {
     .get(
       '/header',
       validator('header', () => {
+        logger.debug('>>> Entering GET_header()', { "event.action": "GET_header" });
         return {
           'x-message-id': 'Hello',
         }
+        logger.debug('<<< Exiting GET_header()', { "event.action": "GET_header" });
       }),
       (c) => {
         const data = c.req.valid('header')
@@ -272,10 +281,12 @@ describe('Basic - query, queries, form, path params, header and cookie', () => {
     .get(
       '/cookie',
       validator('cookie', () => {
+        logger.debug('>>> Entering GET_cookie()', { "event.action": "GET_cookie" });
         return {
           hello: 'world',
           goodbye: 'moon',
         }
+        logger.debug('<<< Exiting GET_cookie()', { "event.action": "GET_cookie" });
       }),
       (c) => {
         const data = c.req.valid('cookie')
@@ -526,10 +537,12 @@ describe('Infer the response/request type', () => {
   const route = app.get(
     '/',
     validator('query', () => {
+      logger.debug('>>> Entering GET_root()', { "event.action": "GET_root" });
       return {
         name: 'dummy',
         age: 'dummy',
       }
+      logger.debug('<<< Exiting GET_root()', { "event.action": "GET_root" });
     }),
     validator('header', () => {
       return {
@@ -1175,6 +1188,7 @@ describe('$url() / $path() with a query option', () => {
   const app = new Hono().get(
     '/posts',
     validator('query', () => {
+      logger.debug('>>> Entering GET_posts()', { "event.action": "GET_posts" });
       return {} as { filter: 'test' }
     }),
     (c) => c.json({ ok: true })
@@ -1420,8 +1434,10 @@ describe('WebSocket URL Protocol Translation', () => {
     '/',
     upgradeWebSocket((c) => ({
       onMessage(event, ws) {
+        logger.debug(`>>> Entering onMessage(event=<${typeof event}>,ws=<${typeof ws}>)`, { "event.action": "onMessage" });
         console.log(`Message from client: ${event.data}`)
         ws.send('Hello from server!')
+        logger.debug(`<<< Exiting onMessage(event=<${typeof event}>,ws=<${typeof ws}>)`, { "event.action": "onMessage" });
       },
       onClose: () => {
         console.log('Connection closed')
@@ -1675,7 +1691,9 @@ describe('WebSocket Provider Integration', () => {
         ws.send('Hello from server!')
       },
       onClose() {
+        logger.debug('>>> Entering onClose()', { "event.action": "onClose" });
         console.log('Connection closed')
+        logger.debug('<<< Exiting onClose()', { "event.action": "onClose" });
       },
     }))
   )
@@ -1707,6 +1725,8 @@ describe('WebSocket Provider Integration', () => {
     const webSocketMock = vi.fn()
     const client = hc<AppType>(url, {
       webSocket(url, options) {
+        logger.debug(`>>> Entering webSocket(url=<${typeof url}>,options=<${typeof options}>)`, { "event.action": "webSocket" });
+        logger.debug(`<<< Exiting webSocket(url=<${typeof url}>,options=<${typeof options}>)`, { "event.action": "webSocket" });
         return webSocketMock(url, options)
       },
     })

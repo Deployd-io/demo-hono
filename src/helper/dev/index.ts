@@ -7,6 +7,7 @@ import type { Hono } from '../../hono'
 import type { Env, RouterRoute } from '../../types'
 import { getColorEnabled } from '../../utils/color'
 import { findTargetHandler, isMiddleware } from '../../utils/handler'
+const logger = console;
 
 interface ShowRoutesOptions {
   verbose?: boolean
@@ -21,6 +22,8 @@ interface RouteData {
 }
 
 const handlerName = (handler: Function): string => {
+  logger.debug(`>>> Entering handlerName(handler=<${typeof handler}>)`, { "event.action": "handlerName" });
+  logger.debug(`<<< Exiting handlerName(handler=<${typeof handler}>)`, { "event.action": "handlerName" });
   return handler.name || (isMiddleware(handler) ? '[middleware]' : '[handler]')
 }
 

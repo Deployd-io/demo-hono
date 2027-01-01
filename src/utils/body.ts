@@ -5,6 +5,7 @@
 
 import type { HonoRequest } from '../request'
 import { bufferToFormData } from './buffer'
+const logger = console;
 
 type BodyDataValueDot = { [x: string]: string | File | BodyDataValueDot }
 type BodyDataValueDotAll = {
@@ -98,17 +99,22 @@ export const parseBody: ParseBody = async (
   request: HonoRequest | Request,
   options = Object.create(null)
 ) => {
+  logger.debug(`>>> Entering parseBody(request=<${typeof request}>,options=<${typeof options}>)`, { "event.action": "parseBody" });
   const { all = false, dot = false } = options
 
   const headers = isRawRequest(request) ? request.headers : request.raw.headers
+  logger.debug(`parseBody(request=<${typeof request}>,options=<${typeof options}>): headers → <${typeof headers}>`, { "event.action": "parseBody" });
   const contentType = headers.get('Content-Type')
 
+  logger.debug(`parseBody(request=<${typeof request}>,options=<${typeof options}>): contentType → ${contentType}`, { "event.action": "parseBody" });
   const mediaType = contentType?.split(';')[0].trim().toLowerCase()
 
+  logger.debug(`parseBody(request=<${typeof request}>,options=<${typeof options}>): mediaType → ${mediaType}`, { "event.action": "parseBody" });
   if (mediaType === 'multipart/form-data' || mediaType === 'application/x-www-form-urlencoded') {
     return parseFormData(request, { all, dot })
   }
 
+  logger.debug(`<<< Exiting parseBody(request=<${typeof request}>,options=<${typeof options}>)`, { "event.action": "parseBody" });
   return {}
 }
 
@@ -196,6 +202,7 @@ const handleParsingAllValues = (
   key: string,
   value: FormDataEntryValue
 ): void => {
+  logger.debug(`>>> Entering handleParsingAllValues(form=<${typeof form}>,key=<${typeof key}>,value=<${typeof value}>)`, { "event.action": "handleParsingAllValues" });
   if (form[key] !== undefined) {
     if (Array.isArray(form[key])) {
       ;(form[key] as (string | File)[]).push(value)
@@ -207,6 +214,7 @@ const handleParsingAllValues = (
       form[key] = value
     } else {
       form[key] = [value]
+      logger.debug(`<<< Exiting handleParsingAllValues(form=<${typeof form}>,key=<${typeof key}>,value=<${typeof value}>)`, { "event.action": "handleParsingAllValues" });
     }
   }
 }
@@ -223,6 +231,7 @@ const handleParsingNestedValues = (
   key: string,
   value: BodyDataValue<Partial<ParseBodyOptions>>
 ): void => {
+  logger.debug(`>>> Entering handleParsingNestedValues(form=<${typeof form}>,key=<${typeof key}>,value=<${typeof value}>)`, { "event.action": "handleParsingNestedValues" });
   if (/(?:^|\.)__proto__\./.test(key)) {
     return
   }
@@ -230,6 +239,7 @@ const handleParsingNestedValues = (
   let nestedForm = form
   const keys = key.split('.')
 
+  logger.debug(`handleParsingNestedValues(form=<${typeof form}>,key=<${typeof key}>,value=<${typeof value}>): keys → <${typeof keys}>`, { "event.action": "handleParsingNestedValues" });
   keys.forEach((key, index) => {
     if (index === keys.length - 1) {
       nestedForm[key] = value
@@ -243,6 +253,7 @@ const handleParsingNestedValues = (
         nestedForm[key] = Object.create(null)
       }
       nestedForm = nestedForm[key] as unknown as BodyData
+      logger.debug(`<<< Exiting handleParsingNestedValues(form=<${typeof form}>,key=<${typeof key}>,value=<${typeof value}>)`, { "event.action": "handleParsingNestedValues" });
     }
   })
 }

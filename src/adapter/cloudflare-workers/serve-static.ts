@@ -2,6 +2,7 @@ import { serveStatic as baseServeStatic } from '../../middleware/serve-static'
 import type { ServeStaticOptions as BaseServeStaticOptions } from '../../middleware/serve-static'
 import type { Env, MiddlewareHandler } from '../../types'
 import { getContentFromKVAsset } from './utils'
+const logger = console;
 
 export type ServeStaticOptions<E extends Env = Env> = BaseServeStaticOptions<E> & {
   // namespace is KVNamespace
@@ -22,6 +23,7 @@ export const serveStatic = <E extends Env = Env>(
   options: ServeStaticOptions<E> = {}
 ): MiddlewareHandler => {
   return async function serveStatic(c, next) {
+    logger.debug(`>>> Entering serveStatic(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "serveStatic" });
     const getContent = async (path: string) => {
       return getContentFromKVAsset(path, {
         manifest: options.manifest,
@@ -33,7 +35,9 @@ export const serveStatic = <E extends Env = Env>(
             ? c.env.__STATIC_CONTENT
             : undefined,
       })
+      logger.debug(`<<< Exiting getContent(path=<${typeof path}>)`, { "event.action": "getContent" });
     }
+    logger.debug(`<<< Exiting serveStatic(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "serveStatic" });
     return baseServeStatic({
       ...options,
       getContent,

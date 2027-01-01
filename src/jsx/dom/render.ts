@@ -13,6 +13,7 @@ import type { EffectData } from '../hooks'
 import { STASH_EFFECT } from '../hooks'
 import { normalizeIntrinsicElementKey, styleObjectForEach } from '../utils'
 import { createContext } from './context' // import dom-specific versions
+const logger = console;
 
 const HONO_PORTAL_ELEMENT = '_hp'
 
@@ -117,6 +118,7 @@ const eventCache: Record<string, [string, boolean]> = {
   onClick: ['click', false],
 }
 const getEventSpec = (key: string): [string, boolean] | undefined => {
+  logger.debug(`>>> Entering getEventSpec(key=<${typeof key}>)`, { "event.action": "getEventSpec" });
   if (!key.startsWith('on')) {
     return undefined
   }
@@ -129,6 +131,8 @@ const getEventSpec = (key: string): [string, boolean] | undefined => {
     const [, eventName, capture] = match
     return (eventCache[key] = [(eventAliasMap[eventName] || eventName).toLowerCase(), !!capture])
   }
+  logger.debug(`getEventSpec(key=<${typeof key}>): match → <${typeof match}>`, { "event.action": "getEventSpec" });
+  logger.debug(`<<< Exiting getEventSpec(key=<${typeof key}>)`, { "event.action": "getEventSpec" });
   return undefined
 }
 
@@ -145,6 +149,7 @@ const normalizeFormValue = (value: Props['value']) =>
   value === null || value === undefined || value === false ? null : value
 
 const applySelectValue = (select: HTMLSelectElement, props: Props): void => {
+  logger.debug(`>>> Entering applySelectValue(select=<${typeof select}>,props=<${typeof props}>)`, { "event.action": "applySelectValue" });
   if (!('value' in props)) {
     return
   }
@@ -153,6 +158,7 @@ const applySelectValue = (select: HTMLSelectElement, props: Props): void => {
   if (!select.multiple && select.selectedIndex === -1) {
     select.selectedIndex = 0
   }
+  logger.debug(`<<< Exiting applySelectValue(select=<${typeof select}>,props=<${typeof props}>)`, { "event.action": "applySelectValue" });
 }
 
 // Unlike SSR (which uses isValidAttributeName for upfront validation),
@@ -166,9 +172,11 @@ const applyProps = (
   attributes: Props,
   oldAttributes?: Props
 ): void => {
+  logger.debug(`>>> Entering applyProps(container=<${typeof container}>,attributes=<${typeof attributes}>,oldAttributes=<${typeof oldAttributes}>)`, { "event.action": "applyProps" });
   attributes ||= {}
   for (let key in attributes) {
     const value = attributes[key]
+    logger.debug(`applyProps(container=<${typeof container}>,attributes=<${typeof attributes}>,oldAttributes=<${typeof oldAttributes}>): value.current → <${value && typeof value.current}>`, { "event.action": "applyProps" });
     if (key !== 'children' && (!oldAttributes || oldAttributes[key] !== value)) {
       key = normalizeIntrinsicElementKey(key)
       const eventSpec = getEventSpec(key)
@@ -198,6 +206,7 @@ const applyProps = (
         refCleanupMap.set(container, cleanup)
       } else if (key === 'style') {
         const style = container.style
+        logger.debug(`applyProps(container=<${typeof container}>,attributes=<${typeof attributes}>,oldAttributes=<${typeof oldAttributes}>): style.cssText → <${style && typeof style.cssText}>`, { "event.action": "applyProps" });
         if (typeof value === 'string') {
           style.cssText = value
         } else {
@@ -241,6 +250,7 @@ const applyProps = (
             container.setAttribute(k, value.toString())
           }
         } catch (e) {
+          logger.error(`Exception in applyProps(container=<${typeof container}>,attributes=<${typeof attributes}>,oldAttributes=<${typeof oldAttributes}>): <${e instanceof Error ? e.name : typeof e}>`, { "event.action": "applyProps", "event.category": "process" });
           if (!isIgnorableAttributeError(e)) {
             throw e
           }
@@ -249,6 +259,8 @@ const applyProps = (
     }
   }
   if (oldAttributes) {
+    logger.debug(`applyProps(container=<${typeof container}>,attributes=<${typeof attributes}>,oldAttributes=<${typeof oldAttributes}>): container.innerHTML → <${container && typeof container.innerHTML}>`, { "event.action": "applyProps" });
+    logger.debug(`applyProps(container=<${typeof container}>,attributes=<${typeof attributes}>,oldAttributes=<${typeof oldAttributes}>): container.textContent → <${container && typeof container.textContent}>`, { "event.action": "applyProps" });
     for (let key in oldAttributes) {
       const value = oldAttributes[key]
       if (key !== 'children' && !(key in attributes)) {
@@ -264,6 +276,7 @@ const applyProps = (
             container.removeAttribute(toAttributeName(container, key))
           } catch (e) {
             if (!isIgnorableAttributeError(e)) {
+              logger.debug(`<<< Exiting applyProps(container=<${typeof container}>,attributes=<${typeof attributes}>,oldAttributes=<${typeof oldAttributes}>)`, { "event.action": "applyProps" });
               throw e
             }
           }
@@ -274,9 +287,11 @@ const applyProps = (
 }
 
 const invokeTag = (context: Context, node: NodeObject): Child[] => {
+  logger.debug(`>>> Entering invokeTag(context=<${typeof context}>,node=<${typeof node}>)`, { "event.action": "invokeTag" });
   node[DOM_STASH][0] = 0
   buildDataStack.push([context, node])
   const func = (node.tag as HasRenderToDom)[DOM_RENDERER] || node.tag
+  logger.debug(`invokeTag(context=<${typeof context}>,node=<${typeof node}>): func → <${typeof func}>`, { "event.action": "invokeTag" });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const props = (func as any).defaultProps
     ? {
@@ -285,11 +300,13 @@ const invokeTag = (context: Context, node: NodeObject): Child[] => {
         ...node.props,
       }
     : node.props
+  logger.debug(`invokeTag(context=<${typeof context}>,node=<${typeof node}>): props → <${typeof props}>`, { "event.action": "invokeTag" });
   try {
     return [func.call(null, props) as Child]
   } finally {
     buildDataStack.pop()
   }
+  logger.debug(`<<< Exiting invokeTag(context=<${typeof context}>,node=<${typeof node}>)`, { "event.action": "invokeTag" });
 }
 
 const getNextChildren = (
@@ -299,6 +316,7 @@ const getNextChildren = (
   childrenToRemove: Node[],
   callbacks: EffectData[]
 ): void => {
+  logger.debug(`>>> Entering getNextChildren(node=<${typeof node}>,container=<${typeof container}>,nextChildren=<${typeof nextChildren}>,childrenToRemove=<${typeof childrenToRemove}>,callbacks=<${typeof callbacks}>)`, { "event.action": "getNextChildren" });
   if (node.vR?.length) {
     childrenToRemove.push(...node.vR)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -327,6 +345,7 @@ const getNextChildren = (
           childrenToRemove.push(...child.vR)
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           delete (child as any).vR
+          logger.debug(`<<< Exiting getNextChildren(node=<${typeof node}>,container=<${typeof container}>,nextChildren=<${typeof nextChildren}>,childrenToRemove=<${typeof childrenToRemove}>,callbacks=<${typeof callbacks}>)`, { "event.action": "getNextChildren" });
         }
       }
     }
@@ -334,13 +353,16 @@ const getNextChildren = (
 }
 
 const findInsertBefore = (node: Node | undefined): SupportedElement | Text | undefined => {
+  logger.debug(`>>> Entering findInsertBefore(node=<${typeof node}>)`, { "event.action": "findInsertBefore" });
   while (node && (node.tag === HONO_PORTAL_ELEMENT || !node.e)) {
     node = node.tag === HONO_PORTAL_ELEMENT || !node.vC?.[0] ? node.nN : node.vC[0]
   }
+  logger.debug(`<<< Exiting findInsertBefore(node=<${typeof node}>)`, { "event.action": "findInsertBefore" });
   return node?.e
 }
 
 const removeNode = (node: Node): void => {
+  logger.debug(`>>> Entering removeNode(node=<${typeof node}>)`, { "event.action": "removeNode" });
   if (!isNodeString(node)) {
     node[DOM_STASH]?.[1][STASH_EFFECT]?.forEach((data: EffectData) => data[2]?.())
 
@@ -360,12 +382,15 @@ const removeNode = (node: Node): void => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     delete (node as any)[DOM_STASH][3] // delete explicitly for avoid circular reference
     node.a = true
+    logger.debug(`<<< Exiting removeNode(node=<${typeof node}>)`, { "event.action": "removeNode" });
   }
 }
 
 const apply = (node: NodeObject, container: Container, isNew: boolean): void => {
+  logger.debug(`>>> Entering apply(node=<${typeof node}>,container=<${typeof container}>,isNew=${isNew})`, { "event.action": "apply", "logrite.isNew": isNew });
   node.c = container
   applyNodeObject(node, container, isNew)
+  logger.debug(`<<< Exiting apply(node=<${typeof node}>,container=<${typeof container}>,isNew=${isNew})`, { "event.action": "apply", "logrite.isNew": isNew });
 }
 
 const findChildNodeIndex = (
@@ -394,6 +419,7 @@ const applyNodeObject = (node: NodeObject, container: Container, isNew: boolean)
   remove.forEach(removeNode)
 
   const childNodes = (isNew ? undefined : container.childNodes) as NodeListOf<ChildNode>
+  logger.debug(`applyNodeObject(node=<${typeof node}>,container=<${typeof container}>,isNew=${isNew}): childNodes → <${typeof childNodes}>`, { "event.action": "applyNodeObject", "logrite.isNew": isNew });
   let offset: number
   let insertBeforeNode: ChildNode | null = null
   if (isNew) {
@@ -403,6 +429,7 @@ const applyNodeObject = (node: NodeObject, container: Container, isNew: boolean)
   } else {
     const offsetByNextNode = findChildNodeIndex(childNodes, findInsertBefore(node.nN))
     if (offsetByNextNode !== undefined) {
+      logger.debug(`applyNodeObject(node=<${typeof node}>,container=<${typeof container}>,isNew=${isNew}): offsetByNextNode → <${typeof offsetByNextNode}>`, { "event.action": "applyNodeObject", "logrite.isNew": isNew });
       insertBeforeNode = childNodes[offsetByNextNode]
       offset = offsetByNextNode
     } else {
@@ -479,6 +506,7 @@ const applyNodeObject = (node: NodeObject, container: Container, isNew: boolean)
         useEffectCbs.forEach((cb) => cb()) // invoke useEffect callbacks
       })
     }
+    logger.debug(`<<< Exiting applyNodeObject(node=<${typeof node}>,container=<${typeof container}>,isNew=${isNew})`, { "event.action": "applyNodeObject", "logrite.isNew": isNew });
   }
 }
 
@@ -497,6 +525,7 @@ const fallbackUpdateFnArrayMap: WeakMap<
   Array<() => Promise<NodeObject | undefined>>
 > = new WeakMap<NodeObject, Array<() => Promise<NodeObject | undefined>>>()
 export const build = (context: Context, node: NodeObject, children?: Child[]): void => {
+  logger.debug(`>>> Entering build(context=<${typeof context}>,node=<${typeof node}>,children=<${typeof children}>)`, { "event.action": "build" });
   const buildWithPreviousChildren = !children && node.pC
   if (children) {
     node.pC ||= node.vC
@@ -527,6 +556,7 @@ export const build = (context: Context, node: NodeObject, children?: Child[]): v
       }
       let child = buildNode(children[i])
       if (child) {
+        logger.debug(`build(context=<${typeof context}>,node=<${typeof node}>,children=<${typeof children}>): child → <${typeof child}>`, { "event.action": "build" });
         if (
           typeof child.tag === 'function' &&
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -566,6 +596,7 @@ export const build = (context: Context, node: NodeObject, children?: Child[]): v
           } else {
             const pP = (oldChild.pP = oldChild.props)
             oldChild.props = child.props
+            logger.debug(`build(context=<${typeof context}>,node=<${typeof node}>,children=<${typeof children}>): pP → <${typeof pP}>`, { "event.action": "build" });
             oldChild.f ||= child.f || node.f
             if (typeof child.tag === 'function') {
               const oldContexts = oldChild[DOM_STASH][2]
@@ -610,6 +641,7 @@ export const build = (context: Context, node: NodeObject, children?: Child[]): v
       delete node.pC
     }
   } catch (e) {
+    logger.error(`Exception in build(context=<${typeof context}>,node=<${typeof node}>,children=<${typeof children}>): <${e instanceof Error ? e.name : typeof e}>`, { "event.action": "build", "event.category": "process" });
     node.f = true
     if (e === cancelBuild) {
       if (foundErrorHandler) {
@@ -664,9 +696,11 @@ export const build = (context: Context, node: NodeObject, children?: Child[]): v
       context[5]!.pop()
     }
   }
+  logger.debug(`<<< Exiting build(context=<${typeof context}>,node=<${typeof node}>,children=<${typeof children}>)`, { "event.action": "build" });
 }
 
 export const buildNode = (node: Child): Node | undefined => {
+  logger.debug(`>>> Entering buildNode(node=<${typeof node}>)`, { "event.action": "buildNode" });
   if (node === undefined || node === null || typeof node === 'boolean') {
     return undefined
   } else if (typeof node === 'string' || typeof node === 'number') {
@@ -701,24 +735,29 @@ export const buildNode = (node: Child): Node | undefined => {
         ]
       }
     }
+    logger.debug(`<<< Exiting buildNode(node=<${typeof node}>)`, { "event.action": "buildNode" });
     return node as NodeObject
   }
 }
 
 const replaceContainer = (node: NodeObject, from: DocumentFragment, to: Container): void => {
+  logger.debug(`>>> Entering replaceContainer(node=<${typeof node}>,from=<${typeof from}>,to=<${typeof to}>)`, { "event.action": "replaceContainer" });
   if (node.c === from) {
     node.c = to
     node.vC.forEach((child) => replaceContainer(child as NodeObject, from, to))
   }
+  logger.debug(`<<< Exiting replaceContainer(node=<${typeof node}>,from=<${typeof from}>,to=<${typeof to}>)`, { "event.action": "replaceContainer" });
 }
 
 const updateSync = (context: Context, node: NodeObject): void => {
+  logger.debug(`>>> Entering updateSync(context=<${typeof context}>,node=<${typeof node}>)`, { "event.action": "updateSync" });
   node[DOM_STASH][2]?.forEach(([c, v]) => {
     c.values.push(v)
   })
   try {
     build(context, node, undefined)
   } catch {
+    logger.error(`Exception in updateSync(context=<${typeof context}>,node=<${typeof node}>): (no error binding)`, { "event.action": "updateSync", "event.category": "process" });
     return
   }
   if (node.a) {
@@ -731,6 +770,7 @@ const updateSync = (context: Context, node: NodeObject): void => {
   if (context[0] !== 1 || !context[1]) {
     apply(node, node.c as Container, false)
   }
+  logger.debug(`<<< Exiting updateSync(context=<${typeof context}>,node=<${typeof node}>)`, { "event.action": "updateSync" });
 }
 
 type UpdateMapResolve = (node: NodeObject | undefined) => void
@@ -743,10 +783,12 @@ export const update = async (
   context: Context,
   node: NodeObject
 ): Promise<NodeObject | undefined> => {
+  logger.debug(`>>> Entering update(context=<${typeof context}>,node=<${typeof node}>)`, { "event.action": "update" });
   context[5] ||= []
 
   const existing = updateMap.get(node)
   if (existing) {
+    logger.debug(`update(context=<${typeof context}>,node=<${typeof node}>): existing → <${typeof existing}>`, { "event.action": "update" });
     // execute only the last update() call, so the previous update will be canceled.
     existing[0](undefined)
   }
@@ -756,6 +798,7 @@ export const update = async (
   updateMap.set(node, [
     resolve as UpdateMapResolve,
     () => {
+      logger.debug(`update(context=<${typeof context}>,node=<${typeof node}>): promise → <${typeof promise}>`, { "event.action": "update" });
       if (context[2]) {
         context[2](context, node, (context) => {
           updateSync(context, node)
@@ -774,15 +817,18 @@ export const update = async (
 
     const latest = updateMap.get(node)
     if (latest) {
+      logger.debug(`update(context=<${typeof context}>,node=<${typeof node}>): latest → <${typeof latest}>`, { "event.action": "update" });
       updateMap.delete(node)
       latest[1]()
     }
   }
 
+  logger.debug(`<<< Exiting update(context=<${typeof context}>,node=<${typeof node}>)`, { "event.action": "update" });
   return promise
 }
 
 export const renderNode = (node: NodeObject, container: Container): void => {
+  logger.debug(`>>> Entering renderNode(node=<${typeof node}>,container=<${typeof container}>)`, { "event.action": "renderNode" });
   const context: Context = []
   ;(context as Context)[5] = [] // error handler stack
   ;(context as Context)[4] = true // start top level render
@@ -793,6 +839,8 @@ export const renderNode = (node: NodeObject, container: Container): void => {
   apply(node, fragment, true)
   replaceContainer(node, fragment, container)
   container.replaceChildren(fragment)
+  logger.debug(`renderNode(node=<${typeof node}>,container=<${typeof container}>): fragment → <${typeof fragment}>`, { "event.action": "renderNode" });
+  logger.debug(`<<< Exiting renderNode(node=<${typeof node}>,container=<${typeof container}>)`, { "event.action": "renderNode" });
 }
 
 export const render = (jsxNode: Child, container: Container): void => {
@@ -801,10 +849,12 @@ export const render = (jsxNode: Child, container: Container): void => {
 }
 
 export const flushSync = (callback: () => void): void => {
+  logger.debug(`>>> Entering flushSync(callback=<${typeof callback}>)`, { "event.action": "flushSync" });
   const set = new Set<NodeObject>()
   currentUpdateSets.push(set)
   callback()
   set.forEach((node) => {
+    logger.debug(`flushSync(callback=<${typeof callback}>): set → <${typeof set}>`, { "event.action": "flushSync" });
     const latest = updateMap.get(node)
     if (latest) {
       updateMap.delete(node)
@@ -812,6 +862,7 @@ export const flushSync = (callback: () => void): void => {
     }
   })
   currentUpdateSets.pop()
+  logger.debug(`<<< Exiting flushSync(callback=<${typeof callback}>)`, { "event.action": "flushSync" });
 }
 
 export const createPortal = (children: Child, container: HTMLElement, key?: string): Child =>

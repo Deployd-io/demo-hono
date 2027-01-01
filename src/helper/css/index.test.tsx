@@ -8,6 +8,7 @@ import type { HtmlEscapedString } from '../../utils/html'
 import { HtmlEscapedCallbackPhase, resolveCallback } from '../../utils/html'
 import { renderTest } from './common.case.test'
 import { Style, createCssContext, css, cx, keyframes, rawCssString, viewTransition } from './index'
+const logger = console;
 
 async function toString(
   template: JSXNode | Promise<HtmlEscapedString> | Promise<string> | HtmlEscapedString
@@ -558,6 +559,7 @@ describe('CSS Helper', () => {
     )
 
     app.get('/stream', (c) => {
+      logger.debug(`>>> Entering GET_stream(c=<<redacted>>)`, { "event.action": "GET_stream" });
       const stream = renderToReadableStream(
         <>
           <Style />
@@ -566,6 +568,7 @@ describe('CSS Helper', () => {
           </Suspense>
         </>
       )
+      logger.debug(`<<< Exiting GET_stream(c=<<redacted>>)`, { "event.action": "GET_stream" });
       return c.body(stream, {
         headers: {
           'Content-Type': 'text/html; charset=UTF-8',
@@ -575,6 +578,7 @@ describe('CSS Helper', () => {
     })
 
     app.get('/stream-with-nonce', (c) => {
+      logger.debug(`>>> Entering GET_stream_with_nonce(c=<<redacted>>)`, { "event.action": "GET_stream_with_nonce" });
       const stream = renderToReadableStream(
         <>
           <Style nonce='1234' />
@@ -583,6 +587,7 @@ describe('CSS Helper', () => {
           </Suspense>
         </>
       )
+      logger.debug(`<<< Exiting GET_stream_with_nonce(c=<<redacted>>)`, { "event.action": "GET_stream_with_nonce" });
       return c.body(stream, {
         headers: {
           'Content-Type': 'text/html; charset=UTF-8',

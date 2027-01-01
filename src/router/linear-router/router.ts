@@ -1,6 +1,7 @@
 import type { Params, Result, Router } from '../../router'
 import { METHOD_NAME_ALL, UnsupportedPathError } from '../../router'
 import { checkOptionalParameter } from '../../utils/url'
+const logger = console;
 
 type RegExpMatchArrayWithIndices = RegExpMatchArray & { indices: [number, number][] }
 
@@ -13,6 +14,7 @@ export class LinearRouter<T> implements Router<T> {
   #routes: [string, string, T][] = []
 
   add(method: string, path: string, handler: T) {
+    logger.debug(`>>> Entering add(method=${method},path=<${typeof path}>,handler=<${typeof handler}>)`, { "event.action": "add", "logrite.method": method });
     for (
       let i = 0, paths = checkOptionalParameter(path) || [path], len = paths.length;
       i < len;
@@ -20,6 +22,7 @@ export class LinearRouter<T> implements Router<T> {
     ) {
       this.#routes.push([method, paths[i], handler])
     }
+    logger.debug(`<<< Exiting add(method=${method},path=<${typeof path}>,handler=<${typeof handler}>)`, { "event.action": "add", "logrite.method": method });
   }
 
   match(method: string, path: string): Result<T> {
@@ -31,9 +34,11 @@ export class LinearRouter<T> implements Router<T> {
           handlers.push([handler, emptyParams])
           continue
         }
+        logger.debug(`>>> Entering match(method=${method},path=<${typeof path}>)`, { "event.action": "match", "logrite.method": method });
 
         const hasStar = routePath.indexOf('*') !== -1
         const hasLabel = routePath.indexOf(':') !== -1
+        logger.debug(`<<< Exiting match(method=${method},path=<${typeof path}>)`, { "event.action": "match", "logrite.method": method });
         if (!hasStar && !hasLabel) {
           if (routePath === path || routePath + '/' === path) {
             handlers.push([handler, emptyParams])

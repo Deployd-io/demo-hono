@@ -13,6 +13,7 @@ import {
   isStylesheetLinkWithPrecedence,
   shouldDeDupeByKey,
 } from './common'
+const logger = console;
 
 const metaTagMap: WeakMap<
   object,
@@ -94,6 +95,7 @@ const returnWithoutSpecialBehavior = (tag: string, children: Child, props: Props
   raw(new JSXNode(tag, props, toArray(children ?? [])).toString())
 
 const documentMetadataTag = (tag: string, children: Child, props: Props, sort: boolean) => {
+  logger.debug(`>>> Entering documentMetadataTag(tag=<${typeof tag}>,children=<${typeof children}>,props=<${typeof props}>,sort=${sort})`, { "event.action": "documentMetadataTag", "logrite.sort": sort });
   if ('itemProp' in props) {
     return returnWithoutSpecialBehavior(tag, children, props)
   }
@@ -106,6 +108,7 @@ const documentMetadataTag = (tag: string, children: Child, props: Props, sort: b
 
   const string = new JSXNode(tag, restProps, toArray(children || [])).toString()
 
+  logger.debug(`documentMetadataTag(tag=<${typeof tag}>,children=<${typeof children}>,props=<${typeof props}>,sort=${sort}): string → <${typeof string}>`, { "event.action": "documentMetadataTag", "logrite.sort": sort });
   if (string instanceof Promise) {
     return string.then((resString) =>
       raw(resString, [
@@ -114,13 +117,16 @@ const documentMetadataTag = (tag: string, children: Child, props: Props, sort: b
       ])
     )
   } else {
+    logger.debug(`<<< Exiting documentMetadataTag(tag=<${typeof tag}>,children=<${typeof children}>,props=<${typeof props}>,sort=${sort})`, { "event.action": "documentMetadataTag", "logrite.sort": sort });
     return raw(string, [insertIntoHead(tag, string, restProps, precedence)])
   }
 }
 
 export const title: FC<PropsWithChildren> = ({ children, ...props }) => {
+  logger.debug('>>> Entering title()', { "event.action": "title" });
   const nameSpaceContext = getNameSpaceContext()
   if (nameSpaceContext) {
+    logger.debug(`title(): nameSpaceContext → <${typeof nameSpaceContext}>`, { "event.action": "title" });
     const context = useContext(nameSpaceContext)
     if (context === 'svg' || context === 'head') {
       return new JSXNode(
@@ -131,20 +137,24 @@ export const title: FC<PropsWithChildren> = ({ children, ...props }) => {
     }
   }
 
+  logger.debug('<<< Exiting title()', { "event.action": "title" });
   return documentMetadataTag('title', children, props, false)
 }
 export const script: FC<PropsWithChildren<IntrinsicElements['script']>> = ({
   children,
   ...props
 }) => {
+  logger.debug('>>> Entering script()', { "event.action": "script" });
   const nameSpaceContext = getNameSpaceContext()
   if (
     ['src', 'async'].some((k) => !props[k]) ||
     (nameSpaceContext && useContext(nameSpaceContext) === 'head')
   ) {
+    logger.debug(`script(): nameSpaceContext → <${typeof nameSpaceContext}>`, { "event.action": "script" });
     return returnWithoutSpecialBehavior('script', children, props)
   }
 
+  logger.debug('<<< Exiting script()', { "event.action": "script" });
   return documentMetadataTag('script', children, props, false)
 }
 
@@ -152,23 +162,28 @@ export const style: FC<PropsWithChildren<IntrinsicElements['style']>> = ({
   children,
   ...props
 }) => {
+  logger.debug('>>> Entering style()', { "event.action": "style" });
   if (!['href', 'precedence'].every((k) => k in props)) {
     return returnWithoutSpecialBehavior('style', children, props)
   }
   props['data-href'] = props.href
   delete props.href
+  logger.debug('<<< Exiting style()', { "event.action": "style" });
   return documentMetadataTag('style', children, props, true)
 }
 export const link: FC<PropsWithChildren<IntrinsicElements['link']>> = ({ children, ...props }) => {
+  logger.debug('>>> Entering link()', { "event.action": "link" });
   if (
     ['onLoad', 'onError'].some((k) => k in props) ||
     (props.rel === 'stylesheet' && (!('precedence' in props) || 'disabled' in props))
   ) {
     return returnWithoutSpecialBehavior('link', children, props)
   }
+  logger.debug('<<< Exiting link()', { "event.action": "link" });
   return documentMetadataTag('link', children, props, isStylesheetLinkWithPrecedence(props))
 }
 export const meta: FC<PropsWithChildren> = ({ children, ...props }) => {
+  logger.debug('>>> Entering meta()', { "event.action": "meta" });
   const nameSpaceContext = getNameSpaceContext()
   if (nameSpaceContext && useContext(nameSpaceContext) === 'head') {
     return returnWithoutSpecialBehavior('meta', children, props)
@@ -197,10 +212,12 @@ const formActionableElement = (
     formAction?: Function | string
   }>
 ) => {
+  logger.debug(`>>> Entering formActionableElement(tag=<${typeof tag}>,props=<${typeof props}>)`, { "event.action": "formActionableElement" });
   if (typeof props.formAction === 'function') {
     props.formAction =
       PERMALINK in props.formAction ? (props.formAction[PERMALINK] as string) : undefined
   }
+  logger.debug(`<<< Exiting formActionableElement(tag=<${typeof tag}>,props=<${typeof props}>)`, { "event.action": "formActionableElement" });
   return newJSXNode(tag, props)
 }
 

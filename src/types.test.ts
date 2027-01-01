@@ -25,6 +25,7 @@ import type {
 import type { ContentfulStatusCode, StatusCode } from './utils/http-status'
 import type { Equal, Expect } from './utils/types'
 import { validator } from './validator'
+const logger = console;
 
 describe('Env', () => {
   test('Env', () => {
@@ -150,6 +151,7 @@ describe('HandlerInterface', () => {
   describe('With path parameters', () => {
     const app = new Hono<Env>()
     const middleware: MiddlewareHandler<Env, '/post/:id', {}, never> = async (_c, next) => {
+      logger.debug(`>>> Entering middleware(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "middleware" });
       await next()
     }
     it('Should have the `param` type', () => {
@@ -404,6 +406,7 @@ describe('OnHandlerInterface', () => {
 
   test('app.on(method, path, ...10 handlers) - last handler response type should be inferred', () => {
     const noop: MiddlewareHandler = async (_c, next) => {
+      logger.debug(`>>> Entering noop(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "noop" });
       await next()
     }
     const route = app.on('GET', '/x10', noop, noop, noop, noop, noop, noop, noop, noop, noop, (c) =>
@@ -2046,9 +2049,11 @@ describe('c.req.valid() in non-last handler after validator middleware - test on
     app.get(
       '/',
       validator('query', () => {
+        logger.debug('>>> Entering GET_root()', { "event.action": "GET_root" });
         return {
           test: 'hello',
         }
+        logger.debug('<<< Exiting GET_root()', { "event.action": "GET_root" });
       }),
       async (c, next) => {
         const { test } = c.req.valid('query')
@@ -3952,9 +3957,11 @@ describe('Handlers returning Promise<void>', () => {
   it('should use the last registered path for a pathless handler with multiple middlewares', () => {
     const app = new Hono()
       .get('/foo', async (_c, next) => {
+        logger.debug(`>>> Entering GET_foo(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "GET_foo" });
         await next()
       })
       .get('/bar', async (_c, next) => {
+        logger.debug(`>>> Entering GET_bar(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "GET_bar" });
         await next()
       })
       .get((c) => c.text('after'))
@@ -3976,6 +3983,7 @@ describe('Handlers returning Promise<void>', () => {
   it('should use the last registered path for a pathless handler with mixed handlers and middlewares', () => {
     const app = new Hono()
       .get('/void', async (_c, next) => {
+        logger.debug(`>>> Entering GET_void(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "GET_void" });
         await next()
       })
       .get('/handler', (c) => c.text('handler'))

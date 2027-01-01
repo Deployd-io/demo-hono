@@ -7,6 +7,7 @@ import type { Child } from '../base'
 import { useState } from '../hooks'
 import { buildNode, renderNode } from './render'
 import type { NodeObject } from './render'
+const logger = console;
 
 export interface Root {
   render(children: Child): void
@@ -24,6 +25,7 @@ export const createRoot = (
   element: HTMLElement | DocumentFragment,
   options: RootOptions = {}
 ): Root => {
+  logger.debug(`>>> Entering createRoot(element=<${typeof element}>,options=<${typeof options}>)`, { "event.action": "createRoot" });
   let setJsxNode:
     | undefined // initial state
     | ((jsxNode: unknown) => void) // rendered
@@ -34,6 +36,7 @@ export const createRoot = (
     console.warn('createRoot options are not supported yet')
   }
 
+  logger.debug(`<<< Exiting createRoot(element=<${typeof element}>,options=<${typeof options}>)`, { "event.action": "createRoot" });
   return {
     render(jsxNode: unknown) {
       if (setJsxNode === null) {
@@ -78,8 +81,11 @@ export const hydrateRoot = (
   reactNode: Child,
   options: RootOptions = {}
 ): Root => {
+  logger.debug(`>>> Entering hydrateRoot(element=<${typeof element}>,reactNode=<${typeof reactNode}>,options=<${typeof options}>)`, { "event.action": "hydrateRoot" });
   const root = createRoot(element, options)
   root.render(reactNode)
+  logger.warn(`hydrateRoot(element=<${typeof element}>,reactNode=<${typeof reactNode}>,options=<${typeof options}>): root → <${typeof root}>`, { "event.action": "hydrateRoot" });
+  logger.debug(`<<< Exiting hydrateRoot(element=<${typeof element}>,reactNode=<${typeof reactNode}>,options=<${typeof options}>)`, { "event.action": "hydrateRoot" });
   return root
 }
 

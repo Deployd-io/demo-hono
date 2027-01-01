@@ -2,6 +2,7 @@
 import { JSDOM } from 'jsdom'
 import DefaultExport, { createRoot, hydrateRoot } from './client'
 import { useEffect } from '.'
+const logger = console;
 
 describe('createRoot', () => {
   beforeAll(() => {
@@ -24,7 +25,9 @@ describe('createRoot', () => {
   it('render / unmount', async () => {
     const cleanup = vi.fn()
     const App = () => {
+      logger.debug('>>> Entering App()', { "event.action": "App" });
       useEffect(() => cleanup, [])
+      logger.debug('<<< Exiting App()', { "event.action": "App" });
       return <h1>Hello</h1>
     }
     const root = createRoot(rootElement)

@@ -3,6 +3,7 @@ import { Hono } from '../../hono'
 import { HTTPException } from '../../http-exception'
 import type { EventContext } from './handler'
 import { handle, handleMiddleware, serveStatic } from './handler'
+const logger = console;
 
 type Env = {
   Bindings: {
@@ -13,6 +14,7 @@ type Env = {
 function createEventContext(
   context: Partial<EventContext<Env['Bindings']>>
 ): EventContext<Env['Bindings']> {
+  logger.debug(`>>> Entering createEventContext(context=<${typeof context}>)`, { "event.action": "createEventContext" });
   return {
     data: {},
     env: {
@@ -29,6 +31,7 @@ function createEventContext(
     waitUntil: vi.fn(),
     ...context,
   }
+  logger.debug(`<<< Exiting createEventContext(context=<${typeof context}>)`, { "event.action": "createEventContext" });
 }
 
 describe('Adapter for Cloudflare Pages', () => {
@@ -50,6 +53,7 @@ describe('Adapter for Cloudflare Pages', () => {
     const app = new Hono<Env>()
     const appFetchSpy = vi.spyOn(app, 'fetch')
     app.get('/api/foo', (c) => {
+      logger.debug(`>>> Entering GET_api_foo(c=<${typeof c}>)`, { "event.action": "GET_api_foo" });
       return c.json({ TOKEN: c.env.TOKEN, requestURL: c.req.url })
     })
     const handler = handle(app)
@@ -75,11 +79,13 @@ describe('Adapter for Cloudflare Pages', () => {
       throw e
     })
     app.get('/error', () => {
+      logger.debug('>>> Entering GET_error()', { "event.action": "GET_error" });
       throw new Error('Custom Error')
     })
 
     const handler = handle(app)
     // It does throw the error if app is NOT "subApp"
+    logger.debug(`GET_error(): handler → <${typeof handler}>`, { "event.action": "GET_error" });
     expect(() => handler(eventContext)).toThrowError('Custom Error')
   })
 })

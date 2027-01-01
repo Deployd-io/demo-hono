@@ -1,3 +1,4 @@
+const logger = console;
 /**
  * @module
  * HTML utility.
@@ -41,7 +42,10 @@ export const raw = (value: unknown, callbacks?: HtmlEscapedCallback[]): HtmlEsca
   const escapedString = new String(value) as HtmlEscapedString
   escapedString.isEscaped = true
   escapedString.callbacks = callbacks
+  logger.debug(`raw(value=<${typeof value}>,callbacks=<${typeof callbacks}>): escapedString.isEscaped → ${escapedString && Object(escapedString.isEscaped) === escapedString.isEscaped ? typeof escapedString.isEscaped : String(escapedString && escapedString.isEscaped)}`, { "event.action": "raw" });
+  logger.debug(`raw(value=<${typeof value}>,callbacks=<${typeof callbacks}>): escapedString.callbacks → <${escapedString && typeof escapedString.callbacks}>`, { "event.action": "raw" });
 
+  logger.debug(`<<< Exiting raw(value=<${typeof value}>,callbacks=<${typeof callbacks}>)`, { "event.action": "raw" });
   return escapedString
 }
 
@@ -84,6 +88,7 @@ export const stringBufferToString = async (
     }
   }
 
+  logger.debug(`<<< Exiting stringBufferToString(buffer=<${typeof buffer}>,callbacks=<${typeof callbacks}>)`, { "event.action": "stringBufferToString" });
   return raw(str, callbacks)
 }
 
@@ -124,6 +129,7 @@ export const escapeToBuffer = (str: string, buffer: StringBuffer): void => {
   }
 
   buffer[0] += str.substring(lastIndex, index)
+  logger.debug(`<<< Exiting escapeToBuffer(str=<${typeof str}>,buffer=<${typeof buffer}>)`, { "event.action": "escapeToBuffer" });
 }
 
 export const resolveCallbackSync = (str: string | HtmlEscapedString): string => {
@@ -136,6 +142,7 @@ export const resolveCallbackSync = (str: string | HtmlEscapedString): string => 
 
   callbacks.forEach((c) => c({ phase: HtmlEscapedCallbackPhase.Stringify, buffer, context }))
 
+  logger.debug(`<<< Exiting resolveCallbackSync(str=<${typeof str}>)`, { "event.action": "resolveCallbackSync" });
   return buffer[0]
 }
 
@@ -146,6 +153,7 @@ export const resolveCallback = async (
   context: object,
   buffer?: [string]
 ): Promise<string> => {
+  logger.debug(`>>> Entering resolveCallback(str=<${typeof str}>,phase=<${typeof phase}>,preserveCallbacks=<${typeof preserveCallbacks}>,context=<${typeof context}>,buffer=<${typeof buffer}>)`, { "event.action": "resolveCallback" });
   if (typeof str === 'object' && !(str instanceof String)) {
     if (!((str as unknown) instanceof Promise)) {
       str = (str as unknown as string).toString() // HtmlEscapedString object to string
@@ -177,6 +185,7 @@ export const resolveCallback = async (
   if (preserveCallbacks) {
     return raw(await resStr, callbacks)
   } else {
+    logger.debug(`<<< Exiting resolveCallback(str=<${typeof str}>,phase=<${typeof phase}>,preserveCallbacks=<${typeof preserveCallbacks}>,context=<${typeof context}>,buffer=<${typeof buffer}>)`, { "event.action": "resolveCallback" });
     return resStr
   }
 }

@@ -1,5 +1,6 @@
 import type { Context } from './context'
 import type { Env, ErrorHandler, Next, NotFoundHandler } from './types'
+const logger = console;
 
 /**
  * Compose middleware functions into a single function based on `koa-compose` package.
@@ -30,6 +31,7 @@ export const compose = <E extends Env = Env>(
      * @returns {Promise<Context>} - A promise that resolves to the context.
      */
     async function dispatch(i: number): Promise<Context> {
+      logger.debug(`>>> Entering dispatch(i=${i})`, { "event.action": "dispatch", "logrite.i": i });
       if (i <= index) {
         throw new Error('next() called multiple times')
       }
@@ -50,6 +52,7 @@ export const compose = <E extends Env = Env>(
         try {
           res = await handler(context, () => dispatch(i + 1))
         } catch (err) {
+          logger.error(`Exception in dispatch(i=$<{i}>): <${err instanceof Error ? err.name : typeof err}>`, err instanceof Error ? err.name : typeof err, { "event.action": "dispatch", "event.category": "process", "logrite.i": i });
           if (err instanceof Error && onError) {
             context.error = err
             res = await onError(err, context)
@@ -67,6 +70,7 @@ export const compose = <E extends Env = Env>(
       if (res && (context.finalized === false || isError)) {
         context.res = res
       }
+      logger.debug(`<<< Exiting dispatch(i=${i})`, { "event.action": "dispatch", "logrite.i": i });
       return context
     }
   }

@@ -6,14 +6,20 @@ import type { HtmlEscapedString } from '../utils/html'
 import { HtmlEscapedCallbackPhase, resolveCallback as rawResolveCallback } from '../utils/html'
 import { ErrorBoundary } from './components'
 import { Suspense, renderToReadableStream, StreamingContext } from './streaming'
+const logger = console;
 
 function resolveCallback(template: string | HtmlEscapedString) {
+  logger.debug(`>>> Entering resolveCallback(template=<${typeof template}>)`, { "event.action": "resolveCallback" });
+  logger.debug(`<<< Exiting resolveCallback(template=<${typeof template}>)`, { "event.action": "resolveCallback" });
   return rawResolveCallback(template, HtmlEscapedCallbackPhase.Stream, false, {})
 }
 
 function replacementResult(html: string) {
+  logger.debug(`>>> Entering replacementResult(html=<${typeof html}>)`, { "event.action": "replacementResult" });
   const document = new JSDOM(html, { runScripts: 'dangerously' }).window.document
   document.querySelectorAll('template, script').forEach((e) => e.remove())
+  logger.debug(`replacementResult(html=<${typeof html}>): document → <${typeof document}>`, { "event.action": "replacementResult" });
+  logger.debug(`<<< Exiting replacementResult(html=<${typeof html}>)`, { "event.action": "replacementResult" });
   return document.body.innerHTML
 }
 
@@ -29,9 +35,11 @@ describe('ErrorBoundary', () => {
 
   describe('sync', async () => {
     const Component = ({ error }: { error?: boolean }) => {
+      logger.debug('>>> Entering Component()', { "event.action": "Component" });
       if (error) {
         throw new Error('Error')
       }
+      logger.debug('<<< Exiting Component()', { "event.action": "Component" });
       return <div>Hello</div>
     }
 
@@ -303,11 +311,15 @@ describe('ErrorBoundary', () => {
 
   describe('async : setTimeout', async () => {
     const TimeoutSuccessComponent = async () => {
+      logger.debug('>>> Entering TimeoutSuccessComponent()', { "event.action": "TimeoutSuccessComponent" });
       await new Promise((resolve) => setTimeout(resolve, 10))
+      logger.debug('<<< Exiting TimeoutSuccessComponent()', { "event.action": "TimeoutSuccessComponent" });
       return <div>OK</div>
     }
     const TimeoutErrorComponent = async () => {
+      logger.debug('>>> Entering TimeoutErrorComponent()', { "event.action": "TimeoutErrorComponent" });
       await new Promise((resolve) => setTimeout(resolve, 0))
+      logger.debug('<<< Exiting TimeoutErrorComponent()', { "event.action": "TimeoutErrorComponent" });
       throw new Error('Error')
     }
 

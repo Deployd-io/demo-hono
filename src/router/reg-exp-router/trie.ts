@@ -1,6 +1,7 @@
 import { createNullObject } from '../utils'
 import type { Context, ParamAssocArray } from './node'
 import { Node } from './node'
+const logger = console;
 
 export type ReplacementMap = number[]
 
@@ -12,6 +13,7 @@ export class Trie {
   paths: Record<string, [number, ParamAssocArray]> = createNullObject()
 
   insert(path: string, isStatic: boolean): void {
+    logger.debug(`>>> Entering insert(path=<${typeof path}>,isStatic=${isStatic})`, { "event.action": "insert", "logrite.isStatic": isStatic });
     if (isStatic) {
       // a static path has no pattern; every character is a literal token
       this.#root.insert(path.split(''), 0, [], this.#context, true)
@@ -42,6 +44,7 @@ export class Trie {
      *  - character
      */
     const tokens = markedPath.match(/(?::[^\/]+)|(?:\/\*$)|./g) || []
+    logger.debug(`insert(path=<${typeof path}>,isStatic=${isStatic}): tokens → <redacted>`, { "event.action": "insert", "logrite.isStatic": isStatic });
     for (let i = groups.length - 1; i >= 0; i--) {
       const [mark] = groups[i]
       for (let j = tokens.length - 1; j >= 0; j--) {
@@ -54,11 +57,14 @@ export class Trie {
 
     this.#root.insert(tokens, this.#index, paramAssoc, this.#context, false)
     this.paths[path] = [this.#index++, paramAssoc]
+    logger.debug(`<<< Exiting insert(path=<${typeof path}>,isStatic=${isStatic})`, { "event.action": "insert", "logrite.isStatic": isStatic });
   }
 
   buildRegExp(): [RegExp, ReplacementMap, ReplacementMap] {
+    logger.debug('>>> Entering buildRegExp()', { "event.action": "buildRegExp" });
     let regexp = this.#root.buildRegExpStr()
     if (regexp === '') {
+      logger.debug(`buildRegExp(): regexp → <${typeof regexp}>`, { "event.action": "buildRegExp" });
       return [/^$/, [], []] // never match
     }
 
@@ -79,6 +85,7 @@ export class Trie {
       return ''
     })
 
+    logger.debug('<<< Exiting buildRegExp()', { "event.action": "buildRegExp" });
     return [new RegExp(`^${regexp}`), indexReplacementMap, paramReplacementMap]
   }
 }

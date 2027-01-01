@@ -1,6 +1,7 @@
 import { Hono } from '../../hono'
 import { handle } from './handler'
 import type { FetchEvent } from './types'
+const logger = console;
 
 beforeAll(() => {
   // fetch errors when it's not bound to globalThis in service worker
@@ -8,16 +9,20 @@ beforeAll(() => {
   vi.stubGlobal(
     'fetch',
     function fetch(this: undefined | typeof globalThis, arg0: string | Request) {
+      logger.debug(`>>> Entering fetch(this=<${typeof this}>,arg0=<${typeof arg0}>)`, { "event.action": "fetch" });
       if (this !== globalThis) {
         const error = new Error(
           "Failed to execute 'fetch' on 'WorkerGlobalScope': Illegal invocation"
         )
         error.name = 'TypeError'
+        const _start_fetch_10 = Date.now();
+        logger.info(`fetch(this=<${typeof this}>, arg0=<${typeof arg0}>): API call took ${Date.now() - _start_fetch_10} ms`, { "event.action": "fetch", "event.category": "network" });
         throw error
       }
       if (arg0 instanceof Request && arg0.url === 'http://localhost/fallback') {
         return new Response('hello world')
       }
+      logger.debug(`<<< Exiting fetch(this=<${typeof this}>,arg0=<${typeof arg0}>)`, { "event.action": "fetch" });
       return Response.error()
     }
   )
@@ -30,6 +35,7 @@ describe('handle', () => {
   it('Success to fetch', async () => {
     const app = new Hono()
     app.get('/', (c) => {
+      logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
       return c.json({ hello: 'world' })
     })
     const handler = handle(app)
@@ -37,7 +43,9 @@ describe('handle', () => {
       handler({
         request: new Request('http://localhost/'),
         respondWith(res) {
+          logger.debug(`>>> Entering respondWith(res=<${typeof res}>)`, { "event.action": "respondWith" });
           resolve(res)
+          logger.debug(`<<< Exiting respondWith(res=<${typeof res}>)`, { "event.action": "respondWith" });
         },
       } as FetchEvent)
     }).then((res) => res.json())
@@ -60,6 +68,7 @@ describe('handle', () => {
     const app = new Hono()
     const handler = handle(app, {
       async fetch() {
+        logger.debug('>>> Entering fetch()', { "event.action": "fetch" });
         return new Response('hello world')
       },
     })
@@ -83,7 +92,9 @@ describe('handle', () => {
       handler({
         request: new Request('https://localhost/'),
         respondWith(r) {
+          logger.debug(`>>> Entering respondWith(r=<${typeof r}>)`, { "event.action": "respondWith" });
           resolve(r)
+          logger.debug(`<<< Exiting respondWith(r=<${typeof r}>)`, { "event.action": "respondWith" });
         },
       } as FetchEvent)
     )

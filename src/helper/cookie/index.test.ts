@@ -8,6 +8,7 @@ import {
   generateCookie,
   generateSignedCookie,
 } from '.'
+const logger = console;
 
 describe('Cookie Middleware', () => {
   describe('Parse cookie', () => {
@@ -16,6 +17,7 @@ describe('Cookie Middleware', () => {
       const app = new Hono()
 
       app.get('/cookie', (c) => {
+        logger.debug(`>>> Entering GET_cookie(c=<${typeof c}>)`, { "event.action": "GET_cookie" });
         const yummyCookie = getCookie(c, 'yummy_cookie')
         const tastyCookie = getCookie(c, 'tasty_cookie')
         const res = new Response('Good cookie')
@@ -23,6 +25,7 @@ describe('Cookie Middleware', () => {
           res.headers.set('Yummy-Cookie', yummyCookie)
           res.headers.set('Tasty-Cookie', tastyCookie)
         }
+        logger.debug(`<<< Exiting GET_cookie(c=<${typeof c}>)`, { "event.action": "GET_cookie" });
         return res
       })
 
@@ -59,6 +62,7 @@ describe('Cookie Middleware', () => {
     const app = new Hono()
 
     app.get('/cookie-signed-get-all', async (c) => {
+      logger.debug(`>>> Entering GET_cookie_signed_get_all(c=<${typeof c}>)`, { "event.action": "GET_cookie_signed_get_all" });
       const secret = 'secret lucky charm'
       const { fortune_cookie: fortuneCookie, fruit_cookie: fruitCookie } = await getSignedCookie(
         c,
@@ -70,10 +74,12 @@ describe('Cookie Middleware', () => {
         res.headers.set('Fortune-Cookie', fortuneCookie || 'INVALID')
         res.headers.set('Fruit-Cookie', fruitCookie || 'INVALID')
       }
+      logger.debug(`<<< Exiting GET_cookie_signed_get_all(c=<${typeof c}>)`, { "event.action": "GET_cookie_signed_get_all" });
       return res
     })
 
     app.get('/cookie-signed-get-one', async (c) => {
+      logger.debug(`>>> Entering GET_cookie_signed_get_one(c=<${typeof c}>)`, { "event.action": "GET_cookie_signed_get_one" });
       const secret = 'secret lucky charm'
       const fortuneCookie = await getSignedCookie(c, secret, 'fortune_cookie')
       const res = new Response('Signed fortune cookie')
@@ -81,6 +87,7 @@ describe('Cookie Middleware', () => {
         // just an example for tests sake
         res.headers.set('Fortune-Cookie', fortuneCookie || 'INVALID')
       }
+      logger.debug(`<<< Exiting GET_cookie_signed_get_one(c=<${typeof c}>)`, { "event.action": "GET_cookie_signed_get_one" });
       return res
     })
 
@@ -150,6 +157,7 @@ describe('Cookie Middleware', () => {
     const app = new Hono()
 
     app.get('/set-cookie', (c) => {
+      logger.debug(`>>> Entering GET_set_cookie(c=<${typeof c}>)`, { "event.action": "GET_set_cookie" });
       setCookie(c, 'delicious_cookie', 'macha')
       return c.text('Give cookie')
     })
@@ -162,6 +170,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/a/set-cookie-path', (c) => {
+      logger.debug(`>>> Entering GET_a_set_cookie_path(c=<${typeof c}>)`, { "event.action": "GET_a_set_cookie_path" });
       setCookie(c, 'delicious_cookie', 'macha', { path: '/a' })
       return c.text('Give cookie')
     })
@@ -174,8 +183,10 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-signed-cookie', async (c) => {
+      logger.debug(`>>> Entering GET_set_signed_cookie(c=<${typeof c}>)`, { "event.action": "GET_set_signed_cookie" });
       const secret = 'secret chocolate chips'
       await setSignedCookie(c, 'delicious_cookie', 'macha', secret)
+      logger.debug(`<<< Exiting GET_set_signed_cookie(c=<${typeof c}>)`, { "event.action": "GET_set_signed_cookie" });
       return c.text('Give signed cookie')
     })
 
@@ -189,8 +200,10 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/a/set-signed-cookie-path', async (c) => {
+      logger.debug(`>>> Entering GET_a_set_signed_cookie_path(c=<${typeof c}>)`, { "event.action": "GET_a_set_signed_cookie_path" });
       const secret = 'secret chocolate chips'
       await setSignedCookie(c, 'delicious_cookie', 'macha', secret, { path: '/a' })
+      logger.debug(`<<< Exiting GET_a_set_signed_cookie_path(c=<${typeof c}>)`, { "event.action": "GET_a_set_signed_cookie_path" });
       return c.text('Give signed cookie')
     })
 
@@ -204,24 +217,29 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/get-secure-prefix-cookie', async (c) => {
+      logger.debug(`>>> Entering GET_get_secure_prefix_cookie(c=<${typeof c}>)`, { "event.action": "GET_get_secure_prefix_cookie" });
       const cookie = getCookie(c, 'delicious_cookie', 'secure')
       if (cookie) {
         return c.text(cookie)
       } else {
+        logger.debug(`<<< Exiting GET_get_secure_prefix_cookie(c=<${typeof c}>)`, { "event.action": "GET_get_secure_prefix_cookie" });
         return c.notFound()
       }
     })
 
     app.get('/get-host-prefix-cookie', async (c) => {
+      logger.debug(`>>> Entering GET_get_host_prefix_cookie(c=<${typeof c}>)`, { "event.action": "GET_get_host_prefix_cookie" });
       const cookie = getCookie(c, 'delicious_cookie', 'host')
       if (cookie) {
         return c.text(cookie)
       } else {
+        logger.debug(`<<< Exiting GET_get_host_prefix_cookie(c=<${typeof c}>)`, { "event.action": "GET_get_host_prefix_cookie" });
         return c.notFound()
       }
     })
 
     app.get('/set-secure-prefix-cookie', (c) => {
+      logger.debug(`>>> Entering GET_set_secure_prefix_cookie(c=<${typeof c}>)`, { "event.action": "GET_set_secure_prefix_cookie" });
       setCookie(c, 'delicious_cookie', 'macha', {
         prefix: 'secure',
         secure: false, // this will be ignore
@@ -253,6 +271,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-host-prefix-cookie', (c) => {
+      logger.debug(`>>> Entering GET_set_host_prefix_cookie(c=<${typeof c}>)`, { "event.action": "GET_set_host_prefix_cookie" });
       setCookie(c, 'delicious_cookie', 'macha', {
         prefix: 'host',
         path: '/foo', // this will be ignored
@@ -286,6 +305,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-signed-secure-prefix-cookie', async (c) => {
+      logger.debug(`>>> Entering GET_set_signed_secure_prefix_cookie(c=<${typeof c}>)`, { "event.action": "GET_set_signed_secure_prefix_cookie" });
       await setSignedCookie(c, 'delicious_cookie', 'macha', 'secret choco chips', {
         prefix: 'secure',
       })
@@ -302,6 +322,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-signed-host-prefix-cookie', async (c) => {
+      logger.debug(`>>> Entering GET_set_signed_host_prefix_cookie(c=<${typeof c}>)`, { "event.action": "GET_set_signed_host_prefix_cookie" });
       await setSignedCookie(c, 'delicious_cookie', 'macha', 'secret choco chips', {
         prefix: 'host',
         domain: 'example.com', // this will be ignored
@@ -321,6 +342,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-cookie-complex', (c) => {
+      logger.debug(`>>> Entering GET_set_cookie_complex(c=<${typeof c}>)`, { "event.action": "GET_set_cookie_complex" });
       setCookie(c, 'great_cookie', 'banana', {
         path: '/',
         secure: true,
@@ -343,6 +365,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-signed-cookie-complex', async (c) => {
+      logger.debug(`>>> Entering GET_set_signed_cookie_complex(c=<${typeof c}>)`, { "event.action": "GET_set_signed_cookie_complex" });
       const secret = 'secret chocolate chips'
       await setSignedCookie(c, 'great_cookie', 'banana', secret, {
         path: '/',
@@ -366,8 +389,10 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/set-cookie-multiple', (c) => {
+      logger.debug(`>>> Entering GET_set_cookie_multiple(c=<${typeof c}>)`, { "event.action": "GET_set_cookie_multiple" });
       setCookie(c, 'delicious_cookie', 'macha')
       setCookie(c, 'delicious_cookie', 'choco')
+      logger.debug(`<<< Exiting GET_set_cookie_multiple(c=<${typeof c}>)`, { "event.action": "GET_set_cookie_multiple" });
       return c.text('Give cookie')
     })
 
@@ -383,6 +408,7 @@ describe('Cookie Middleware', () => {
     const app = new Hono()
 
     app.get('/delete-cookie', (c) => {
+      logger.debug(`>>> Entering GET_delete_cookie(c=<${typeof c}>)`, { "event.action": "GET_delete_cookie" });
       deleteCookie(c, 'delicious_cookie')
       return c.text('Give cookie')
     })
@@ -395,8 +421,10 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/delete-cookie-multiple', (c) => {
+      logger.debug(`>>> Entering GET_delete_cookie_multiple(c=<${typeof c}>)`, { "event.action": "GET_delete_cookie_multiple" });
       deleteCookie(c, 'delicious_cookie')
       deleteCookie(c, 'delicious_cookie2')
+      logger.debug(`<<< Exiting GET_delete_cookie_multiple(c=<${typeof c}>)`, { "event.action": "GET_delete_cookie_multiple" });
       return c.text('Give cookie')
     })
 
@@ -410,6 +438,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/delete-cookie-with-options', (c) => {
+      logger.debug(`>>> Entering GET_delete_cookie_with_options(c=<${typeof c}>)`, { "event.action": "GET_delete_cookie_with_options" });
       deleteCookie(c, 'delicious_cookie', {
         path: '/',
         secure: true,
@@ -426,6 +455,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/delete-cookie-with-deleted-value', (c) => {
+      logger.debug(`>>> Entering GET_delete_cookie_with_deleted_value(c=<${typeof c}>)`, { "event.action": "GET_delete_cookie_with_deleted_value" });
       const deleted = deleteCookie(c, 'delicious_cookie')
       return c.text(deleted || '')
     })
@@ -440,6 +470,7 @@ describe('Cookie Middleware', () => {
     })
 
     app.get('/delete-cookie-with-prefix', (c) => {
+      logger.debug(`>>> Entering GET_delete_cookie_with_prefix(c=<${typeof c}>)`, { "event.action": "GET_delete_cookie_with_prefix" });
       const deleted = deleteCookie(c, 'delicious_cookie', { prefix: 'secure' })
       return c.text(deleted || '')
     })

@@ -1,6 +1,7 @@
 import type { UpgradeWebSocket, WSEvents, WSMessageReceive } from '../../helper/websocket'
 import { createWSMessageEvent, defineWebSocketHelper, WSContext } from '../../helper/websocket'
 import { getBunServer } from './server'
+const logger = console;
 
 /**
  * @internal
@@ -31,6 +32,7 @@ export interface BunWebSocketData {
  * @internal
  */
 export const createWSContext = (ws: BunServerWebSocket<BunWebSocketData>): WSContext => {
+  logger.debug(`>>> Entering createWSContext(ws=<${typeof ws}>)`, { "event.action": "createWSContext" });
   return new WSContext({
     send: (source, options) => {
       ws.send(source, options?.compress)
@@ -40,9 +42,12 @@ export const createWSContext = (ws: BunServerWebSocket<BunWebSocketData>): WSCon
     url: ws.data.url,
     protocol: ws.data.protocol,
     close(code, reason) {
+      logger.debug(`>>> Entering close(code=<${typeof code}>,reason=<${typeof reason}>)`, { "event.action": "close" });
       ws.close(code, reason)
+      logger.debug(`<<< Exiting close(code=<${typeof code}>,reason=<${typeof reason}>)`, { "event.action": "close" });
     },
   })
+  logger.debug(`<<< Exiting createWSContext(ws=<${typeof ws}>)`, { "event.action": "createWSContext" });
 }
 
 export const upgradeWebSocket: UpgradeWebSocket<any> = defineWebSocketHelper((c, events) => {
@@ -75,14 +80,18 @@ export const upgradeWebSocket: UpgradeWebSocket<any> = defineWebSocketHelper((c,
 
 export const websocket: BunWebSocketHandler<BunWebSocketData> = {
   open(ws) {
+    logger.debug(`>>> Entering open(ws=<${typeof ws}>)`, { "event.action": "open" });
     const websocketListeners = ws.data.events
     if (websocketListeners.onOpen) {
       websocketListeners.onOpen(new Event('open'), createWSContext(ws))
     }
+    logger.debug(`<<< Exiting open(ws=<${typeof ws}>)`, { "event.action": "open" });
   },
   close(ws, code, reason) {
+    logger.debug(`>>> Entering close(ws=<${typeof ws}>,code=<${typeof code}>,reason=<${typeof reason}>)`, { "event.action": "close" });
     const websocketListeners = ws.data.events
     if (websocketListeners.onClose) {
+      logger.debug(`<<< Exiting close(ws=<${typeof ws}>,code=<${typeof code}>,reason=<${typeof reason}>)`, { "event.action": "close" });
       websocketListeners.onClose(
         new CloseEvent('close', {
           code,
@@ -93,6 +102,7 @@ export const websocket: BunWebSocketHandler<BunWebSocketData> = {
     }
   },
   message(ws, message) {
+    logger.debug(`>>> Entering message(ws=<${typeof ws}>,message=<${typeof message}>)`, { "event.action": "message" });
     const websocketListeners = ws.data.events
     if (websocketListeners.onMessage) {
       const normalizedReceiveData: WSMessageReceive =
@@ -100,6 +110,7 @@ export const websocket: BunWebSocketHandler<BunWebSocketData> = {
 
       websocketListeners.onMessage(createWSMessageEvent(normalizedReceiveData), createWSContext(ws))
     }
+    logger.debug(`<<< Exiting message(ws=<${typeof ws}>,message=<${typeof message}>)`, { "event.action": "message" });
   },
 }
 

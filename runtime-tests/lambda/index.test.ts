@@ -24,6 +24,7 @@ import { streamSSE, streamText } from '../../src/helper/streaming'
 import { Hono } from '../../src/hono'
 import { basicAuth } from '../../src/middleware/basic-auth'
 import './mock'
+const logger = console;
 
 type Bindings = {
   event: LambdaEvent
@@ -78,21 +79,25 @@ describe('AWS Lambda Adapter for Hono', () => {
   const app = new Hono<{ Bindings: Bindings }>()
 
   app.get('/', (c) => {
+    logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
     return c.text('Hello Lambda!')
   })
 
   app.get('/binary', (c) => {
+    logger.debug(`>>> Entering GET_binary(c=<${typeof c}>)`, { "event.action": "GET_binary" });
     return c.body('Fake Image', 200, {
       'Content-Type': 'image/png',
     })
   })
 
   app.post('/post', async (c) => {
+    logger.debug(`>>> Entering POST_post(c=<${typeof c}>)`, { "event.action": "POST_post" });
     const body = (await c.req.parseBody()) as { message: string }
     return c.text(body.message)
   })
 
   app.post('/post/binary', async (c) => {
+    logger.debug(`>>> Entering POST_post_binary(c=<${typeof c}>)`, { "event.action": "POST_post_binary" });
     const body = await c.req.blob()
     return c.text(`${body.size} bytes`)
   })
@@ -103,41 +108,49 @@ describe('AWS Lambda Adapter for Hono', () => {
   app.get('/auth/abc', (c) => c.text('Good Night Lambda!'))
 
   app.get('/lambda-event', (c) => {
+    logger.debug(`>>> Entering GET_lambda_event(c=<${typeof c}>)`, { "event.action": "GET_lambda_event" });
     const event = c.env.event
     return c.json(event)
   })
 
   app.get('/lambda-context', (c) => {
+    logger.debug(`>>> Entering GET_lambda_context(c=<${typeof c}>)`, { "event.action": "GET_lambda_context" });
     const fnctx = c.env.lambdaContext
     return c.json(fnctx)
   })
 
   app.get('/custom-context/v1/apigw', (c) => {
+    logger.debug(`>>> Entering GET_custom_context_v1_apigw(c=<${typeof c}>)`, { "event.action": "GET_custom_context_v1_apigw" });
     const lambdaContext = c.env.requestContext
     return c.json(lambdaContext)
   })
 
   app.get('/custom-context/apigw', (c) => {
+    logger.debug(`>>> Entering GET_custom_context_apigw(c=<${typeof c}>)`, { "event.action": "GET_custom_context_apigw" });
     const lambdaContext = c.env.event.requestContext
     return c.json(lambdaContext)
   })
 
   app.get('/custom-context/v1/lambda', (c) => {
+    logger.debug(`>>> Entering GET_custom_context_v1_lambda(c=<${typeof c}>)`, { "event.action": "GET_custom_context_v1_lambda" });
     const lambdaContext = c.env.requestContext
     return c.json(lambdaContext)
   })
 
   app.get('/custom-context/lambda', (c) => {
+    logger.debug(`>>> Entering GET_custom_context_lambda(c=<${typeof c}>)`, { "event.action": "GET_custom_context_lambda" });
     const lambdaContext = c.env.event.requestContext
     return c.json(lambdaContext)
   })
 
   app.get('/query-params', (c) => {
+    logger.debug(`>>> Entering GET_query_params(c=<${typeof c}>)`, { "event.action": "GET_query_params" });
     const queryParams = c.req.query()
     return c.json(queryParams)
   })
 
   app.get('/multi-query-params', (c) => {
+    logger.debug(`>>> Entering GET_multi_query_params(c=<${typeof c}>)`, { "event.action": "GET_multi_query_params" });
     const multiQueryParams = c.req.queries()
     return c.json(multiQueryParams)
   })
@@ -146,6 +159,8 @@ describe('AWS Lambda Adapter for Hono', () => {
     key: 'id',
     value: crypto.randomUUID(),
     get serialized() {
+      logger.debug('>>> Entering serialized()', { "event.action": "serialized" });
+      logger.debug('<<< Exiting serialized()', { "event.action": "serialized" });
       return `${this.key}=${this.value}; Path=/`
     },
   }
@@ -158,22 +173,27 @@ describe('AWS Lambda Adapter for Hono', () => {
   }
 
   app.post('/cookie', (c) => {
+    logger.debug(`>>> Entering POST_cookie(c=<${typeof c}>)`, { "event.action": "POST_cookie" });
     setCookie(c, testCookie1.key, testCookie1.value)
     setCookie(c, testCookie2.key, testCookie2.value)
+    logger.debug(`<<< Exiting POST_cookie(c=<${typeof c}>)`, { "event.action": "POST_cookie" });
     return c.text('Cookies Set')
   })
 
   app.get('/cookie', (c) => {
+    logger.debug(`>>> Entering GET_cookie(c=<${typeof c}>)`, { "event.action": "GET_cookie" });
     const validCookies =
       getCookie(c, testCookie1.key) === testCookie1.value &&
       getCookie(c, testCookie2.key) === testCookie2.value
     if (!validCookies) {
+      logger.debug(`<<< Exiting GET_cookie(c=<${typeof c}>)`, { "event.action": "GET_cookie" });
       return c.text('Invalid Cookies')
     }
     return c.text('Valid Cookies')
   })
 
   app.post('/headers', (c) => {
+    logger.debug(`>>> Entering POST_headers(c=<${typeof c}>)`, { "event.action": "POST_headers" });
     if (c.req.header('foo')?.includes('bar')) {
       return c.json({ message: 'ok' })
     }
@@ -921,15 +941,18 @@ describe('streamHandle function', () => {
   })
 
   app.get('/stream/text', async (c) => {
+    logger.debug(`>>> Entering GET_stream_text(c=<${typeof c}>)`, { "event.action": "GET_stream_text" });
     return streamText(c, async (stream) => {
       for (let i = 0; i < 3; i++) {
         await stream.writeln(`${i}`)
         await stream.sleep(1)
       }
+      logger.debug(`<<< Exiting GET_stream_text(c=<${typeof c}>)`, { "event.action": "GET_stream_text" });
     })
   })
 
   app.get('/sse', async (c) => {
+    logger.debug(`>>> Entering GET_sse(c=<${typeof c}>)`, { "event.action": "GET_sse" });
     return streamSSE(c, async (stream) => {
       let id = 0
       const maxIterations = 2
@@ -939,6 +962,7 @@ describe('streamHandle function', () => {
         await stream.writeSSE({ data: message, event: 'time-update', id: String(id++) })
         await stream.sleep(10)
       }
+      logger.debug(`<<< Exiting GET_sse(c=<${typeof c}>)`, { "event.action": "GET_sse" });
     })
   })
 
@@ -972,7 +996,9 @@ describe('streamHandle function', () => {
 
     const chunks = []
     for await (const chunk of mockReadableStream) {
+      logger.debug(`>>> Entering await(mockReadableStream=<${typeof mockReadableStream}>)`, { "event.action": "await" });
       chunks.push(chunk)
+      logger.debug(`<<< Exiting await(mockReadableStream=<${typeof mockReadableStream}>)`, { "event.action": "await" });
     }
     expect(chunks.join('')).toContain('0\n1\n2\n3\n')
   })

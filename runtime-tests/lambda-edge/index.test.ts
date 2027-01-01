@@ -7,6 +7,7 @@ import type {
 import { handle } from '../../src/adapter/lambda-edge/handler'
 import { Hono } from '../../src/hono'
 import { basicAuth } from '../../src/middleware/basic-auth'
+const logger = console;
 
 type Bindings = {
   callback: Callback
@@ -19,40 +20,48 @@ describe('Lambda@Edge Adapter for Hono', () => {
   const app = new Hono<{ Bindings: Bindings }>()
 
   app.get('/', (c) => {
+    logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
     return c.text('Hello Lambda!')
   })
 
   app.get('/binary', (c) => {
+    logger.debug(`>>> Entering GET_binary(c=<${typeof c}>)`, { "event.action": "GET_binary" });
     return c.body('Fake Image', 200, {
       'Content-Type': 'image/png',
     })
   })
 
   app.post('/post', async (c) => {
+    logger.debug(`>>> Entering POST_post(c=<${typeof c}>)`, { "event.action": "POST_post" });
     const body = (await c.req.parseBody()) as { message: string }
     return c.text(body.message)
   })
 
   app.get('/callback/request', async (c, next) => {
+    logger.debug(`>>> Entering GET_callback_request(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_callback_request" });
     await next()
     c.env.callback(null, c.env.request)
   })
 
   app.get('/config/eventCheck', async (c, next) => {
+    logger.debug(`>>> Entering GET_config_eventCheck(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_config_eventCheck" });
     await next()
     if (c.env.config.eventType in ['viewer-request', 'origin-request']) {
       c.env.callback(null, c.env.request)
     } else {
       c.env.callback(null, c.env.response)
     }
+    logger.debug(`<<< Exiting GET_config_eventCheck(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_config_eventCheck" });
   })
 
   app.get('/callback/response', async (c, next) => {
+    logger.debug(`>>> Entering GET_callback_response(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_callback_response" });
     await next()
     c.env.callback(null, c.env.response)
   })
 
   app.post('/post/binary', async (c) => {
+    logger.debug(`>>> Entering POST_post_binary(c=<${typeof c}>)`, { "event.action": "POST_post_binary" });
     const body = await c.req.blob()
     return c.text(`${body.size} bytes`)
   })
@@ -63,6 +72,7 @@ describe('Lambda@Edge Adapter for Hono', () => {
   app.get('/auth/abc', (c) => c.text('Good Night Lambda!'))
 
   app.get('/header/add', async (c, next) => {
+    logger.debug(`>>> Entering GET_header_add(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_header_add" });
     c.env.response.headers['Strict-Transport-Security'.toLowerCase()] = [
       {
         key: 'Strict-Transport-Security',

@@ -14,6 +14,7 @@ import type {
   IntersectNonAnyTypes,
   MiddlewareHandler,
 } from '../../types'
+const logger = console;
 
 type InitApp<E extends Env = Env> = (app: Hono<E>) => void
 
@@ -334,11 +335,14 @@ export class Factory<E extends Env = Env, P extends string = string> {
   #defaultAppOptions?: HonoOptions<E>
 
   constructor(init?: { initApp?: InitApp<E>; defaultAppOptions?: HonoOptions<E> }) {
+    logger.debug(`>>> Entering constructor(init=<${typeof init}>)`, { "event.action": "constructor" });
     this.initApp = init?.initApp
     this.#defaultAppOptions = init?.defaultAppOptions
+    logger.debug(`<<< Exiting constructor(init=<${typeof init}>)`, { "event.action": "constructor" });
   }
 
   createApp = (options?: HonoOptions<E>): Hono<E> => {
+    logger.debug(`>>> Entering createApp(options=<${typeof options}>)`, { "event.action": "createApp" });
     const app = new Hono<E>(
       options && this.#defaultAppOptions
         ? { ...this.#defaultAppOptions, ...options }
@@ -347,6 +351,8 @@ export class Factory<E extends Env = Env, P extends string = string> {
     if (this.initApp) {
       this.initApp(app)
     }
+    logger.debug(`createApp(options=<${typeof options}>): app → <${typeof app}>`, { "event.action": "createApp" });
+    logger.debug(`<<< Exiting createApp(options=<${typeof options}>)`, { "event.action": "createApp" });
     return app
   }
 
@@ -355,7 +361,9 @@ export class Factory<E extends Env = Env, P extends string = string> {
   ): MiddlewareHandler<E, P, I, R extends void ? Response : R> => middleware
 
   createHandlers: CreateHandlersInterface<E, P> = (...handlers: any) => {
+    logger.debug(`>>> Entering createHandlers(handlers=<${typeof handlers}>)`, { "event.action": "createHandlers" });
     // @ts-expect-error this should not be typed
+    logger.debug(`<<< Exiting createHandlers(handlers=<${typeof handlers}>)`, { "event.action": "createHandlers" });
     return handlers.filter((handler) => handler !== undefined)
   }
 }

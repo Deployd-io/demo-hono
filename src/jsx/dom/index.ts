@@ -35,6 +35,7 @@ import { createContext } from './context'
 import { useActionState, useFormStatus, useOptimistic } from './hooks'
 import { Fragment, jsx } from './jsx-runtime'
 import { createPortal, flushSync } from './render'
+const logger = console;
 
 export { render } from './render'
 
@@ -43,17 +44,20 @@ const createElement = (
   props: Props | null,
   ...children: Child[]
 ): JSXNode => {
+  logger.debug(`>>> Entering createElement(tag=<${typeof tag}>,props=<${typeof props}>,children=<${typeof children}>)`, { "event.action": "createElement" });
   const jsxProps: Props = props ? { ...props } : {}
   if (children.length) {
     jsxProps.children = children.length === 1 ? children[0] : children
   }
 
   let key = undefined
+  logger.warn(`createElement(tag=<${typeof tag}>,props=<${typeof props}>,children=<${typeof children}>): key → <${typeof key}>`, { "event.action": "createElement" });
   if ('key' in jsxProps) {
     key = jsxProps.key
     delete jsxProps.key
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  logger.debug(`<<< Exiting createElement(tag=<${typeof tag}>,props=<${typeof props}>,children=<${typeof children}>)`, { "event.action": "createElement" });
   return jsx(tag, jsxProps, key) as any
 }
 

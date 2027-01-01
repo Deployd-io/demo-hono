@@ -1,6 +1,7 @@
 import type { Context } from '../../context'
 import { parseAccept } from '../../utils/accept'
 import type { AcceptHeader } from '../../utils/headers'
+const logger = console;
 
 export interface Accept {
   type: string
@@ -38,12 +39,15 @@ export const defaultMatch = (accepts: Accept[], config: acceptsConfig): string =
  * ```
  */
 export const accepts = (c: Context, options: acceptsOptions): string => {
+  logger.debug(`>>> Entering accepts(c=<${typeof c}>,options=<${typeof options}>)`, { "event.action": "accepts" });
   const acceptHeader = c.req.header(options.header)
   if (!acceptHeader) {
+    logger.debug(`accepts(c=<${typeof c}>,options=<${typeof options}>): acceptHeader → <${typeof acceptHeader}>`, { "event.action": "accepts" });
     return options.default
   }
   const accepts = parseAccept(acceptHeader)
   const match = options.match || defaultMatch
 
+  logger.debug(`<<< Exiting accepts(c=<${typeof c}>,options=<${typeof options}>)`, { "event.action": "accepts" });
   return match(accepts, options)
 }

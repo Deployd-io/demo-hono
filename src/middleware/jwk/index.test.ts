@@ -12,6 +12,7 @@ import type { JWTPayload } from '../../utils/jwt/types'
 import { utf8Encoder } from '../../utils/jwt/utf8'
 import * as test_keys from './keys.test.json'
 import { jwk } from '.'
+const logger = console;
 
 const verify_keys = test_keys.public_keys
 
@@ -55,8 +56,10 @@ describe('JWK', () => {
     app.use('/backend-auth-or-anon/*', jwk({ keys: verify_keys, allow_anon: true, alg: ['RS256'] }))
 
     app.get('/backend-auth-or-anon/*', (c) => {
+      logger.debug(`>>> Entering GET_backend_auth_or_anon(c=<${typeof c}>)`, { "event.action": "GET_backend_auth_or_anon" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
+      logger.debug(`<<< Exiting GET_backend_auth_or_anon(c=<${typeof c}>)`, { "event.action": "GET_backend_auth_or_anon" });
       return c.json(payload ?? { message: 'hello anon' })
     })
 
@@ -174,48 +177,58 @@ describe('JWK', () => {
     )
 
     app.get('/auth-with-keys/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_with_keys(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-keys-unicode/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_keys(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-keys-nested/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_keys_unicode(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_unicode" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-keys-fn/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_keys_nested(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_nested" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-jwks_uri/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_keys_fn(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_fn" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-keys-and-jwks_uri/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_jwks_uri(c=<${typeof c}>)`, { "event.action": "GET_auth_with_jwks_uri" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-missing-jwks_uri/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_keys_and_jwks_uri(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_and_jwks_uri" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-404-jwks_uri/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_missing_jwks_uri(c=<${typeof c}>)`, { "event.action": "GET_auth_with_missing_jwks_uri" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-bad-jwks_uri/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_404_jwks_uri(c=<${typeof c}>)`, { "event.action": "GET_auth_with_404_jwks_uri" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
+      logger.debug(`<<< Exiting GET_auth_with_bad_jwks_uri(c=<${typeof c}>)`, { "event.action": "GET_auth_with_bad_jwks_uri" });
       return c.json(payload)
     })
 
@@ -613,16 +626,19 @@ describe('JWK', () => {
       return c.json(payload)
     })
     app.get('/auth-with-keys-prefixed/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_with_keys_prefixed(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_prefixed" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-keys-unprefixed/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_keys_prefixed(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_prefixed" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-keys-unicode/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_keys_unprefixed(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_unprefixed" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
@@ -755,6 +771,7 @@ describe('JWK', () => {
     )
 
     app.get('/sign-cookie', async (c) => {
+      logger.debug(`>>> Entering GET_sign_cookie(c=<${typeof c}>)`, { "event.action": "GET_sign_cookie" });
       const credential = await Jwt.sign(
         { message: 'signed hello world' },
         test_keys.private_keys[0]
@@ -763,6 +780,7 @@ describe('JWK', () => {
       return c.text('OK')
     })
     app.get('/sign-cookie-with-prefix', async (c) => {
+      logger.debug(`<<< Exiting GET_sign_cookie(c=<${typeof c}>)`, { "event.action": "GET_sign_cookie" });
       const credential = await Jwt.sign(
         { message: 'signed hello world' },
         test_keys.private_keys[0]
@@ -771,13 +789,16 @@ describe('JWK', () => {
       return c.text('OK')
     })
     app.get('/auth-with-signed-cookie/*', async (c) => {
+      logger.debug(`<<< Exiting GET_sign_cookie_with_prefix(c=<${typeof c}>)`, { "event.action": "GET_sign_cookie_with_prefix" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-signed-with-prefix-options-cookie/*', async (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_signed_cookie(c=<${typeof c}>)`, { "event.action": "GET_auth_with_signed_cookie" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
+      logger.debug(`<<< Exiting GET_auth_with_signed_with_prefix_options_cookie(c=<${typeof c}>)`, { "event.action": "GET_auth_with_signed_with_prefix_options_cookie" });
       return c.json(payload)
     })
 
@@ -859,10 +880,14 @@ describe('JWK', () => {
     })
 
     function inFuture() {
+      logger.debug('>>> Entering inFuture()', { "event.action": "inFuture" });
+      logger.debug('<<< Exiting inFuture()', { "event.action": "inFuture" });
       return Date.now() / 1000 + 100
     }
 
     function inPast() {
+      logger.debug('>>> Entering inPast()', { "event.action": "inPast" });
+      logger.debug('<<< Exiting inPast()', { "event.action": "inPast" });
       return Date.now() / 1000 - 100
     }
 
@@ -875,13 +900,16 @@ describe('JWK', () => {
     )
 
     app.get('/auth-with-keys-default/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_with_keys_default(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_default" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
       return c.json(payload)
     })
     app.get('/auth-with-keys-and-issuer/*', (c) => {
+      logger.debug(`<<< Exiting GET_auth_with_keys_default(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_default" });
       handlerExecuted = true
       const payload = c.get('jwtPayload')
+      logger.debug(`<<< Exiting GET_auth_with_keys_and_issuer(c=<${typeof c}>)`, { "event.action": "GET_auth_with_keys_and_issuer" });
       return c.json(payload)
     })
 
@@ -994,6 +1022,7 @@ describe('JWK', () => {
     // Only allow RS256
     app.use('/auth-whitelist-rs256/*', jwk({ keys: verify_keys, alg: ['RS256'] }))
     app.get('/auth-whitelist-rs256/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_whitelist_rs256(c=<${typeof c}>)`, { "event.action": "GET_auth_whitelist_rs256" });
       handlerExecuted = true
       return c.json(c.get('jwtPayload'))
     })
@@ -1001,6 +1030,7 @@ describe('JWK', () => {
     // Allow multiple algorithms
     app.use('/auth-whitelist-multi/*', jwk({ keys: verify_keys, alg: ['RS256', 'ES256'] }))
     app.get('/auth-whitelist-multi/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_whitelist_multi(c=<${typeof c}>)`, { "event.action": "GET_auth_whitelist_multi" });
       handlerExecuted = true
       return c.json(c.get('jwtPayload'))
     })

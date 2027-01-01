@@ -1,6 +1,7 @@
 import { Hono } from '../..'
 import { Context } from '../../context'
 import { upgradeWebSocket } from '.'
+const logger = console;
 
 describe('upgradeWebSocket middleware', () => {
   const server = new EventTarget()
@@ -10,8 +11,10 @@ describe('upgradeWebSocket middleware', () => {
     0: WebSocket // client
     1: WebSocket // server
     constructor() {
+      logger.debug('>>> Entering constructor()', { "event.action": "constructor" });
       this[0] = {} as WebSocket
       this[1] = server as WebSocket
+      logger.debug('<<< Exiting constructor()', { "event.action": "constructor" });
     }
   }
 
@@ -22,7 +25,9 @@ describe('upgradeWebSocket middleware', () => {
       '/ws',
       upgradeWebSocket(() => ({
         onMessage(evt, ws) {
+          logger.debug(`>>> Entering onMessage(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onMessage" });
           resolve([evt.data, ws.readyState || 1])
+          logger.debug(`<<< Exiting onMessage(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onMessage" });
         },
       }))
     )
@@ -62,7 +67,9 @@ describe('upgradeWebSocket middleware', () => {
       '/ws-close',
       upgradeWebSocket(() => ({
         onClose(evt, ws) {
+          logger.debug(`>>> Entering onClose(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onClose" });
           resolve(true)
+          logger.debug(`<<< Exiting onClose(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onClose" });
         },
       }))
     )
@@ -85,7 +92,9 @@ describe('upgradeWebSocket middleware', () => {
       '/ws-error',
       upgradeWebSocket(() => ({
         onError(evt, ws) {
+          logger.debug(`>>> Entering onError(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onError" });
           resolve(true)
+          logger.debug(`<<< Exiting onError(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onError" });
         },
       }))
     )

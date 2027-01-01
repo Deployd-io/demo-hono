@@ -26,6 +26,7 @@ import {
   keyframesCommon,
   viewTransitionCommon,
 } from './common'
+const logger = console;
 export { rawCssString } from './common'
 export type { ClassNameSlug, OnInvalidSlug } from './common'
 
@@ -78,6 +79,7 @@ export const createCssContext = ({
   classNameSlug?: ClassNameSlug
   onInvalidSlug?: OnInvalidSlug
 }): DefaultContextType => {
+  logger.debug('>>> Entering createCssContext()', { "event.action": "createCssContext" });
   const [cssJsxDomObject, StyleRenderToDom] = createCssJsxDomObjects({ id })
 
   const contextMap: WeakMap<object, usedClassNameData> = new WeakMap()
@@ -85,16 +87,21 @@ export const createCssContext = ({
 
   const replaceStyleRe = new RegExp(`(<style id="${id}"(?: nonce="[^"]*")?>.*?)(</style>)`)
 
+  logger.debug(`createCssContext(): replaceStyleRe → <${typeof replaceStyleRe}>`, { "event.action": "createCssContext" });
   const newCssClassNameObject = (cssClassName: CssClassNameCommon): Promise<string> => {
+    logger.debug(`>>> Entering newCssClassNameObject(cssClassName=<${typeof cssClassName}>)`, { "event.action": "newCssClassNameObject" });
     const appendStyle: HtmlEscapedCallback = ({ buffer, context }): Promise<string> | undefined => {
+      logger.debug('>>> Entering appendStyle()', { "event.action": "appendStyle" });
       const [toAdd, added] = contextMap.get(context) as usedClassNameData
       const names = Object.keys(toAdd)
 
+      logger.debug(`appendStyle(): names → <${typeof names}>`, { "event.action": "appendStyle" });
       if (!names.length) {
         return
       }
 
       let stylesStr = ''
+      logger.debug(`appendStyle(): stylesStr → <${typeof stylesStr}>`, { "event.action": "appendStyle" });
       names.forEach((className) => {
         added[className] = true
         stylesStr += className.startsWith(PSEUDO_GLOBAL_SELECTOR)
@@ -122,6 +129,7 @@ export const createCssContext = ({
     }
 
     const addClassNameToContext: HtmlEscapedCallback = ({ context }) => {
+      logger.debug('>>> Entering addClassNameToContext()', { "event.action": "addClassNameToContext" });
       if (!contextMap.has(context)) {
         contextMap.set(context, [{}, {}])
       }
@@ -143,6 +151,7 @@ export const createCssContext = ({
         return
       }
 
+      logger.debug('<<< Exiting addClassNameToContext()', { "event.action": "addClassNameToContext" });
       return Promise.resolve(raw('', [appendStyle]))
     }
 
@@ -167,13 +176,17 @@ export const createCssContext = ({
   }
 
   const css: CssType = (strings, ...values) => {
+    logger.debug(`>>> Entering css(strings=<${typeof strings}>,values=<${typeof values}>)`, { "event.action": "css" });
+    logger.debug(`<<< Exiting css(strings=<${typeof strings}>,values=<${typeof values}>)`, { "event.action": "css" });
     return newCssClassNameObject(cssCommon(strings, values, classNameSlug, onInvalidSlug))
   }
 
   const cx: CxType = (...args) => {
+    logger.debug(`>>> Entering cx(args=<${typeof args}>)`, { "event.action": "cx" });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     args = cxCommon(args as any) as any
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    logger.debug(`<<< Exiting cx(args=<${typeof args}>)`, { "event.action": "cx" });
     return css(Array(args.length).fill('') as any, ...args)
   }
 

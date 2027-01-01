@@ -8,6 +8,7 @@ import type { Context } from '../../context'
 import { METHOD_NAME_ALL } from '../../router'
 import { TrieRouter } from '../../router/trie-router'
 import type { MiddlewareHandler, Next } from '../../types'
+const logger = console;
 
 type Condition = (c: Context) => boolean
 
@@ -37,9 +38,12 @@ type Condition = (c: Context) => boolean
  */
 export const some = (...middleware: (MiddlewareHandler | Condition)[]): MiddlewareHandler => {
   return async function some(c, next) {
+    logger.debug(`>>> Entering some(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "some" });
     let isNextCalled = false
     const wrappedNext = () => {
+      logger.debug('>>> Entering wrappedNext()', { "event.action": "wrappedNext" });
       isNextCalled = true
+      logger.debug('<<< Exiting wrappedNext()', { "event.action": "wrappedNext" });
       return next()
     }
 
@@ -56,6 +60,7 @@ export const some = (...middleware: (MiddlewareHandler | Condition)[]): Middlewa
         lastError = undefined
         break
       } catch (error) {
+        logger.error(`Exception in some(c=<${typeof c}>,next=<${typeof next}>): <${error instanceof Error ? error.name : typeof error}>`, { "event.action": "some", "event.category": "process" });
         lastError = error
         if (isNextCalled) {
           break
@@ -97,6 +102,7 @@ export const some = (...middleware: (MiddlewareHandler | Condition)[]): Middlewa
  * ```
  */
 export const every = (...middleware: (MiddlewareHandler | Condition)[]): MiddlewareHandler => {
+  logger.debug(`>>> Entering every(middleware=<${typeof middleware}>)`, { "event.action": "every" });
   return async function every(c, next) {
     const currentRouteIndex = c.req.routeIndex
     await compose(
@@ -108,6 +114,7 @@ export const every = (...middleware: (MiddlewareHandler | Condition)[]): Middlew
             if (res === false) {
               throw new Error('Unmet condition')
             }
+            logger.debug(`<<< Exiting every(middleware=<${typeof middleware}>)`, { "event.action": "every" });
             return res
           },
         ],
@@ -142,6 +149,7 @@ export const except = (
   condition: string | Condition | (string | Condition)[],
   ...middleware: MiddlewareHandler[]
 ): MiddlewareHandler => {
+  logger.debug(`>>> Entering except(condition=<${typeof condition}>,middleware=<${typeof middleware}>)`, { "event.action": "except" });
   let router: TrieRouter<true> | undefined = undefined
   const conditions = (Array.isArray(condition) ? condition : [condition])
     .map((condition) => {
@@ -153,12 +161,14 @@ export const except = (
       }
     })
     .filter(Boolean) as Condition[]
+  logger.debug(`except(condition=<${typeof condition}>,middleware=<${typeof middleware}>): conditions → <${typeof conditions}>`, { "event.action": "except" });
 
   if (router) {
     conditions.unshift((c: Context) => !!router?.match(METHOD_NAME_ALL, c.req.path)?.[0]?.[0]?.[0])
   }
 
   const handler = some((c: Context) => conditions.some((cond) => cond(c)), every(...middleware))
+  logger.debug(`<<< Exiting except(condition=<${typeof condition}>,middleware=<${typeof middleware}>)`, { "event.action": "except" });
   return async function except(c, next) {
     await handler(c, next)
   }

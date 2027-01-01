@@ -17,6 +17,7 @@ import type { ContentfulStatusCode, StatusCode } from '../utils/http-status'
 import type { Equal, Expect } from '../utils/types'
 import type { ValidationFunction } from './validator'
 import { validator } from './validator'
+const logger = console;
 
 // Helper type to extract the response type from the validation function
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -43,10 +44,13 @@ const zodValidator = <
   schema: T
 ) => {
   const validationFunc = (value: unknown, c: Context<E, P>) => {
+    logger.debug(`>>> Entering validationFunc(value=<${typeof value}>,c=<${typeof c}>)`, { "event.action": "validationFunc" });
     const result = schema.safeParse(value)
     if (!result.success) {
       return c.text('Invalid!', 400)
     }
+    logger.debug(`validationFunc(value=<${typeof value}>,c=<${typeof c}>): result → <${typeof result}>`, { "event.action": "validationFunc" });
+    logger.debug(`<<< Exiting validationFunc(value=<${typeof value}>,c=<${typeof c}>)`, { "event.action": "validationFunc" });
     return result.data as z.output<T>
   }
 
@@ -66,6 +70,7 @@ describe('Basic', () => {
   const route = app.get(
     '/search',
     async (_c, next) => {
+      logger.debug(`>>> Entering GET_search(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "GET_search" });
       await next()
     },
     validator('query', (value, c) => {
@@ -117,9 +122,11 @@ describe('Basic', () => {
 })
 
 const onErrorHandler: ErrorHandler = (e, c) => {
+  logger.debug(`>>> Entering onErrorHandler(e=<${e instanceof Error ? e.name : typeof e}>,c=<${typeof c}>)`, { "event.action": "onErrorHandler" });
   if (e instanceof HTTPException) {
     return c.json({ message: e.message, success: false }, e.status)
   }
+  logger.debug(`<<< Exiting onErrorHandler(e=<${e instanceof Error ? e.name : typeof e}>,c=<${typeof c}>)`, { "event.action": "onErrorHandler" });
   return c.json({ message: e.message }, 500)
 }
 
@@ -129,6 +136,8 @@ describe('JSON', () => {
     '/post',
     validator('json', (value) => value),
     (c) => {
+      logger.debug(`>>> Entering POST_post(c=<${typeof c}>)`, { "event.action": "POST_post" });
+      logger.debug(`<<< Exiting POST_post(c=<${typeof c}>)`, { "event.action": "POST_post" });
       return c.json(c.req.valid('json'))
     }
   )
@@ -405,8 +414,10 @@ describe('JSON and FormData', () => {
     validator('json', (value) => value),
     validator('form', (value) => value),
     async (c) => {
+      logger.debug(`>>> Entering POST_root(c=<${typeof c}>)`, { "event.action": "POST_root" });
       const jsonData = c.req.valid('json')
       const formData = c.req.valid('form')
+      logger.debug(`<<< Exiting POST_root(c=<${typeof c}>)`, { "event.action": "POST_root" });
       return c.json({
         json: jsonData,
         form: formData,
@@ -779,6 +790,7 @@ describe('Validator middleware with Zod validates param', () => {
     title: z.string(),
   })
   app.get('/users/:id/books/:title', zodValidator('param', schema), (c) => {
+    logger.debug(`>>> Entering GET_users_id_books_title(c=<${typeof c}>)`, { "event.action": "GET_users_id_books_title" });
     const param = c.req.valid('param')
     return c.json({
       param: param,
@@ -811,6 +823,7 @@ describe('Validator middleware with Zod validates header values', () => {
   })
 
   app.get('/ping', zodValidator('header', schema), (c) => {
+    logger.debug(`>>> Entering GET_ping(c=<${typeof c}>)`, { "event.action": "GET_ping" });
     const data = c.req.valid('header')
     const xRequestId = data['x-request-id']
     return c.json({
@@ -849,6 +862,7 @@ describe('Validator middleware with Zod validates cookies', () => {
   })
 
   app.get('/api/user', zodValidator('cookie', schema), (c) => {
+    logger.debug(`>>> Entering GET_api_user(c=<${typeof c}>)`, { "event.action": "GET_api_user" });
     const { debug } = c.req.valid('cookie')
     return c.json({
       debug,
@@ -902,12 +916,16 @@ describe('Validator middleware with Zod multiple validators', () => {
       })
     ),
     (c) => {
+      logger.debug(`>>> Entering POST_posts(c=<${typeof c}>)`, { "event.action": "POST_posts" });
       const id = c.get('id')
       type verify = Expect<Equal<number, typeof id>>
+      logger.debug(`POST_posts(c=<${typeof c}>): id → ${id}`, { "event.action": "POST_posts" });
       const formValidatedData = c.req.valid('form')
       type verify2 = Expect<Equal<{ title: string }, typeof formValidatedData>>
+      logger.debug(`POST_posts(c=<${typeof c}>): formValidatedData → <${typeof formValidatedData}>`, { "event.action": "POST_posts" });
       const { page } = c.req.valid('query')
       const { title } = c.req.valid('form')
+      logger.debug(`<<< Exiting POST_posts(c=<${typeof c}>)`, { "event.action": "POST_posts" });
       return c.json({ page, title })
     }
   )
@@ -982,9 +1000,11 @@ it('With path parameters', () => {
   const route = app.put(
     '/posts/:id',
     validator('param', () => {
+      logger.debug('>>> Entering PUT_posts_id()', { "event.action": "PUT_posts_id" });
       return {
         id: '123',
       }
+      logger.debug('<<< Exiting PUT_posts_id()', { "event.action": "PUT_posts_id" });
     }),
     validator('form', () => {
       return {
@@ -1074,9 +1094,11 @@ it('`app.on`', () => {
     .get(
       '/posts',
       validator('query', () => {
+        logger.debug('>>> Entering GET_posts()', { "event.action": "GET_posts" });
         return {
           page: '2',
         }
+        logger.debug('<<< Exiting GET_posts()', { "event.action": "GET_posts" });
       }),
       (c) => {
         return c.json({
@@ -1171,7 +1193,9 @@ describe('Clone Request object', () => {
     app.post(
       '/cached',
       async (c, next) => {
+        logger.debug(`>>> Entering POST_cached(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "POST_cached" });
         await c.req.parseBody()
+        logger.debug(`<<< Exiting POST_cached(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "POST_cached" });
         await next()
       },
       validator('form', (value) => {
@@ -1311,9 +1335,11 @@ describe('Transform', () => {
     const route = new Hono().get(
       '/',
       validator('query', async () => {
+        logger.debug('>>> Entering GET_root()', { "event.action": "GET_root" });
         return {
           page: 1,
         }
+        logger.debug('<<< Exiting GET_root()', { "event.action": "GET_root" });
       }),
       (c) => {
         const { page } = c.req.valid('query')
@@ -1406,9 +1432,11 @@ describe('Raw Request cloning after validation', () => {
       '/json-validation',
       validator('json', (data) => data),
       async (c) => {
+        logger.debug(`>>> Entering POST_json_validation(c=<${typeof c}>)`, { "event.action": "POST_json_validation" });
         const clonedReq = await cloneRawRequest(c.req)
         const clonedJSON = await clonedReq.json()
 
+        logger.debug(`<<< Exiting POST_json_validation(c=<${typeof c}>)`, { "event.action": "POST_json_validation" });
         return c.json({
           originalMethod: c.req.raw.method,
           clonedMethod: clonedReq.method,

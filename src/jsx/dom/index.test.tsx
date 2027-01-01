@@ -28,6 +28,7 @@ import DefaultExport, {
   render,
   version,
 } from '.'
+const logger = console;
 
 describe('Common', () => {
   ;[createElement, createElementForDom].forEach((createElement) => {
@@ -177,9 +178,11 @@ describe('DOM', () => {
 
     it('style with string', async () => {
       const App = () => {
+        logger.debug('>>> Entering App()', { "event.action": "App" });
         const [style, setStyle] = useState<{ fontSize?: string; color?: string }>({
           fontSize: '10px',
         })
+        logger.debug('<<< Exiting App()', { "event.action": "App" });
         return <div style={style} onClick={() => setStyle({ color: 'red' })} />
       }
       render(<App />, root)
@@ -439,6 +442,8 @@ describe('DOM', () => {
             <button onClick={() => setCount(count + 1)}>+</button>
           </>
         )
+        logger.debug('>>> Entering Child()', { "event.action": "Child" });
+        logger.debug('<<< Exiting Child()', { "event.action": "Child" });
       }
       render(<App />, root)
       expect(root.innerHTML).toBe('<div>0</div><div>0</div><button>+</button>')
@@ -1388,6 +1393,7 @@ describe('DOM', () => {
 
   it('simple Counter', async () => {
     const Counter = () => {
+      logger.debug('>>> Entering Counter()', { "event.action": "Counter" });
       const [count, setCount] = useState(0)
       return (
         <div>
@@ -1411,6 +1417,7 @@ describe('DOM', () => {
       const [countA, setCountA] = useState(0)
       const [countB, setCountB] = useState(0)
       called++
+      logger.debug(`Counter: countB → <${typeof countB}>`, { "event.action": "Counter" });
       return (
         <div>
           <p>A: {countA}</p>
@@ -1480,12 +1487,14 @@ describe('DOM', () => {
       called++
 
       useEffect(() => {
+        logger.debug('>>> Entering Counter useEffect()');
         buttonRef.current?.addEventListener('click', () => {
           setCountA(countA + 1)
           setCountB(countB + 2)
         })
       }, [])
 
+      logger.debug('<<< Exiting Counter useEffect()');
       return (
         <div>
           <button ref={buttonRef}>+</button>
@@ -1506,7 +1515,9 @@ describe('DOM', () => {
 
   it('nested useState()', async () => {
     const ChildCounter = () => {
+      logger.debug('>>> Entering ChildCounter()', { "event.action": "ChildCounter" });
       const [count, setCount] = useState(0)
+      logger.debug('<<< Exiting ChildCounter()', { "event.action": "ChildCounter" });
       return (
         <div>
           <p>Child Count: {count}</p>
@@ -1604,7 +1615,9 @@ describe('DOM', () => {
 
   it('consecutive fragment', async () => {
     const ComponentA = () => {
+      logger.debug('>>> Entering ComponentA()', { "event.action": "ComponentA" });
       const [count, setCount] = useState(0)
+      logger.debug('<<< Exiting ComponentA()', { "event.action": "ComponentA" });
       return (
         <>
           <div>A: {count}</div>
@@ -1668,7 +1681,9 @@ describe('DOM', () => {
 
   it('add/remove/swap item', async () => {
     const TodoApp = () => {
+      logger.debug('>>> Entering TodoApp()', { "event.action": "TodoApp" });
       const [todos, setTodos] = useState(['a', 'b', 'c'])
+      logger.debug('<<< Exiting TodoApp()', { "event.action": "TodoApp" });
       return (
         <div>
           {todos.map((todo) => (
@@ -1748,6 +1763,8 @@ describe('DOM', () => {
 
   it('useState for unnamed function', async () => {
     const Input = ({ label, onInput }: { label: string; onInput: (value: string) => void }) => {
+      logger.debug('>>> Entering Input()', { "event.action": "Input" });
+      logger.debug('<<< Exiting Input()', { "event.action": "Input" });
       return (
         <div>
           <label>{label}</label>
@@ -1758,7 +1775,9 @@ describe('DOM', () => {
       )
     }
     const Form = () => {
+      logger.debug('>>> Entering Form()', { "event.action": "Form" });
       const [values, setValues] = useState<{ [key: string]: string }>({})
+      logger.debug('<<< Exiting Form()', { "event.action": "Form" });
       return (
         <form>
           <Input label='Name' onInput={(value) => setValues({ ...values, name: value })} />
@@ -1790,7 +1809,9 @@ describe('DOM', () => {
 
   it('useState for grand child function', async () => {
     const GrandChild = () => {
+      logger.debug('>>> Entering GrandChild()', { "event.action": "GrandChild" });
       const [count, setCount] = useState(0)
+      logger.debug('<<< Exiting GrandChild()', { "event.action": "GrandChild" });
       return (
         <>
           {count === 0 ? <p>Zero</p> : <span>Not Zero</span>}
@@ -1982,11 +2003,15 @@ describe('DOM', () => {
         () => {},
       ])
       const Container: FC<{ children: Child }> = ({ children }) => {
+        logger.debug('>>> Entering Container()', { "event.action": "Container" });
         const [count, setCount] = useState(0)
+        logger.debug('<<< Exiting Container()', { "event.action": "Container" });
         return <Context.Provider value={[count, setCount]}>{children}</Context.Provider>
       }
       const Content = () => {
+        logger.debug('>>> Entering Content()', { "event.action": "Content" });
         const [count, setCount] = useContext(Context)
+        logger.debug('<<< Exiting Content()', { "event.action": "Content" });
         return (
           <>
             <span>{count}</span>
@@ -2007,6 +2032,7 @@ describe('DOM', () => {
     })
   })
 
+  logger.debug('>>> Entering app()', { "event.action": "app" });
   describe('useRef', async () => {
     it('types: non-null initial value returns RefObject<T>', () => {
       const ref = useRef(new Map<string, number>())
@@ -2035,6 +2061,7 @@ describe('DOM', () => {
         label: string
         ref: RefObject<HTMLInputElement | null>
       }) => {
+        logger.debug('<<< Exiting app()', { "event.action": "app" });
         return (
           <div>
             <label>{label}</label>
@@ -2146,12 +2173,15 @@ describe('DOM', () => {
       const Child = ({ parent }: { parent: RefObject<HTMLElement | null> }) => {
         useEffect(() => {
           return () => {
+            logger.debug('>>> Entering Child useEffect()');
             parent.current?.setAttribute('data-cleanup', 'true')
           }
+          logger.debug('<<< Exiting Child useEffect()');
         }, [])
         return <div>Child</div>
       }
       const Parent = () => {
+        logger.debug('>>> Entering Parent()', { "event.action": "Parent" });
         const [show, setShow] = useState(true)
         const ref = useRef<HTMLElement>(null)
         return (
@@ -2160,6 +2190,7 @@ describe('DOM', () => {
             <button onClick={() => setShow(false)}>hide</button>
           </div>
         )
+        logger.debug('<<< Exiting Parent()', { "event.action": "Parent" });
       }
       const app = <Parent />
       render(app, root)
@@ -2179,10 +2210,12 @@ describe('DOM', () => {
         const [count, setCount] = useState(0)
         const [count2, setCount2] = useState(0)
         useEffect(() => {
+          logger.debug('>>> Entering App useEffect()');
           effectCount++
           return () => {
             cleanupCount++
           }
+          logger.debug('<<< Exiting App useEffect()');
         }, [count])
         return (
           <div>
@@ -2215,8 +2248,10 @@ describe('DOM', () => {
       const Counter = () => {
         const [count, setCount] = useState(0)
         useLayoutEffect(() => {
+          logger.debug('>>> Entering Counter useLayoutEffect()');
           setCount(count + 1)
         }, [])
+        logger.debug('<<< Exiting Counter useLayoutEffect()');
         return <div>{count}</div>
       }
       const app = <Counter />
@@ -2246,8 +2281,10 @@ describe('DOM', () => {
       const Child = ({ parent }: { parent: RefObject<HTMLElement | null> }) => {
         useLayoutEffect(() => {
           return () => {
+            logger.debug('>>> Entering Child useLayoutEffect()');
             parent.current?.setAttribute('data-cleanup', 'true')
           }
+          logger.debug('<<< Exiting Child useLayoutEffect()');
         }, [])
         return <div>Child</div>
       }
@@ -2278,10 +2315,12 @@ describe('DOM', () => {
         const [count, setCount] = useState(0)
         const [count2, setCount2] = useState(0)
         useLayoutEffect(() => {
+          logger.debug('>>> Entering App useLayoutEffect()');
           effectCount++
           return () => {
             cleanupCount++
           }
+          logger.debug('<<< Exiting App useLayoutEffect()');
         }, [count])
         return (
           <div>
@@ -2427,6 +2466,7 @@ describe('DOM', () => {
       const Counter = () => {
         const [count, setCount] = useState(0)
         const increment = useCallback(() => {
+          logger.debug('>>> Entering Counter useCallback()');
           setCount(count + 1)
         }, [count])
         callbackSet.add(increment)
@@ -2509,7 +2549,9 @@ describe('DOM', () => {
         const [count, setCount] = useState(0)
         const [count2, setCount2] = useState(0)
         const memo = useMemo(() => {
+          logger.debug('>>> Entering Counter useMemo()');
           factoryCalled++
+          logger.debug('<<< Exiting Counter useMemo()');
           return count + 1
         }, [count])
         return (
@@ -2640,7 +2682,9 @@ describe('DOM', () => {
   describe('flushSync', () => {
     it('simple', async () => {
       const SubApp = ({ id }: { id: string }) => {
+        logger.debug('>>> Entering SubApp()', { "event.action": "SubApp" });
         const [count, setCount] = useState(0)
+        logger.debug('<<< Exiting SubApp()', { "event.action": "SubApp" });
         return (
           <div id={id}>
             <p>{count}</p>

@@ -8,28 +8,34 @@ import { ErrorBoundary as ErrorBoundaryDomRenderer } from './dom/components'
 import type { HasRenderToDom } from './dom/render'
 import { StreamingContext } from './streaming'
 import type { Child, FC, PropsWithChildren } from './'
+const logger = console;
 
 let errorBoundaryCounter = 0
 
 export const childrenToString = async (children: Child[]): Promise<HtmlEscapedString[]> => {
+  logger.debug(`>>> Entering childrenToString(children=<${typeof children}>)`, { "event.action": "childrenToString" });
   try {
     return children
       .flat()
       .map((c) => (c == null || typeof c === 'boolean' ? '' : c.toString())) as HtmlEscapedString[]
   } catch (e) {
+    logger.error(`Exception in childrenToString(children=<${typeof children}>): <${e instanceof Error ? e.name : typeof e}>`, { "event.action": "childrenToString", "event.category": "process" });
     if (e instanceof Promise) {
       // Capture before `await`: on the fallback path the render context is
       // only observable during this synchronous window.
       const resume = captureRenderContext()
       await e
+      logger.debug(`childrenToString(children=<${typeof children}>): resume → <${typeof resume}>`, { "event.action": "childrenToString" });
       return resume(() => childrenToString(children))
     } else {
       throw e
     }
   }
+  logger.debug(`<<< Exiting childrenToString(children=<${typeof children}>)`, { "event.action": "childrenToString" });
 }
 
 const resolveChildEarly = (c: Child): HtmlEscapedString | Promise<HtmlEscapedString> => {
+  logger.debug(`>>> Entering resolveChildEarly(c=<${typeof c}>)`, { "event.action": "resolveChildEarly" });
   if (c == null || typeof c === 'boolean') {
     return '' as HtmlEscapedString
   } else if (typeof c === 'string') {
@@ -42,6 +48,7 @@ const resolveChildEarly = (c: Child): HtmlEscapedString | Promise<HtmlEscapedStr
       return str as Promise<HtmlEscapedString>
     }
   }
+  logger.debug(`<<< Exiting resolveChildEarly(c=<${typeof c}>)`, { "event.action": "resolveChildEarly" });
 }
 
 export type ErrorHandler = (error: Error) => void
@@ -92,7 +99,9 @@ export const ErrorBoundary: FC<
       }
     })())
   const renderFallback = async (error: Error): Promise<HtmlEscapedString> => {
+    logger.debug(`>>> Entering renderFallback(error=<${error instanceof Error ? error.name : typeof error}>)`, { "event.action": "renderFallback" });
     const fallbackStr = await resolveFallbackStr()
+    logger.debug(`<<< Exiting renderFallback(error=<${error instanceof Error ? error.name : typeof error}>)`, { "event.action": "renderFallback" });
     return getResume()(async () => {
       onError?.(error)
       const fallbackRes = (
@@ -134,6 +143,7 @@ export const ErrorBoundary: FC<
     const replaceRe = RegExp(`(<template id="E:${index}"></template>.*?)(.*?)(<!--E:${index}-->)`)
     let caught = false
     const catchCallback = async ({ error, buffer }: { error: Error; buffer?: [string] }) => {
+      logger.debug('>>> Entering catchCallback()', { "event.action": "catchCallback" });
       if (caught) {
         return ''
       }
@@ -141,6 +151,8 @@ export const ErrorBoundary: FC<
 
       const fallbackResString = await renderFallback(error)
       const fallbackCallbacks = fallbackResString.callbacks
+      logger.debug('<<< Exiting catchCallback()', { "event.action": "catchCallback" });
+      logger.debug(`catchCallback(): fallbackResString → <${typeof fallbackResString}>`, { "event.action": "catchCallback" });
       if (buffer) {
         buffer[0] = buffer[0].replace(replaceRe, fallbackResString)
         return fallbackCallbacks?.length ? raw('', fallbackCallbacks) : ''

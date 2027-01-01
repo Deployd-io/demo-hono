@@ -1,5 +1,6 @@
 import type { UpgradeWebSocket, WSReadyState } from '../../helper/websocket'
 import { WSContext, defineWebSocketHelper } from '../../helper/websocket'
+const logger = console;
 
 export const upgradeWebSocket: UpgradeWebSocket<WebSocket, Deno.UpgradeWebSocketOptions> =
   defineWebSocketHelper(async (c, events, options) => {
@@ -20,10 +21,14 @@ export const upgradeWebSocket: UpgradeWebSocket<WebSocket, Deno.UpgradeWebSocket
     const wsContext: WSContext<WebSocket> = new WSContext({
       close: (code, reason) => socket.close(code, reason),
       get protocol() {
+        logger.debug('>>> Entering protocol()', { "event.action": "protocol" });
+        logger.debug('<<< Exiting protocol()', { "event.action": "protocol" });
         return socket.protocol
       },
       raw: socket,
       get readyState() {
+        logger.debug('>>> Entering readyState()', { "event.action": "readyState" });
+        logger.debug('<<< Exiting readyState()', { "event.action": "readyState" });
         return socket.readyState as WSReadyState
       },
       url: socket.url ? new URL(socket.url) : null,

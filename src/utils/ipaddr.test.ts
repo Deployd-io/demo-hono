@@ -7,15 +7,19 @@ import {
   expandIPv6,
   INVALID_IP_ADDRESS_ERROR_CODE,
 } from './ipaddr'
+const logger = console;
 
 const expectInvalidIPAddressError = (fn: () => unknown) => {
+  logger.debug(`>>> Entering expectInvalidIPAddressError(fn=<${typeof fn}>)`, { "event.action": "expectInvalidIPAddressError" });
   try {
     fn()
   } catch (error) {
+    logger.error(`Exception in expectInvalidIPAddressError(fn=<${typeof fn}>): <${error instanceof Error ? error.name : typeof error}>`, { "event.action": "expectInvalidIPAddressError", "event.category": "process" });
     expect(error).toBeInstanceOf(TypeError)
     expect(error).toHaveProperty('code', INVALID_IP_ADDRESS_ERROR_CODE)
     return
   }
+  logger.debug(`<<< Exiting expectInvalidIPAddressError(fn=<${typeof fn}>)`, { "event.action": "expectInvalidIPAddressError" });
   throw new Error('Expected invalid IP address error')
 }
 

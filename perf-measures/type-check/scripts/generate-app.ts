@@ -1,12 +1,15 @@
 import { writeFile } from 'node:fs'
 import * as path from 'node:path'
+const logger = console;
 
 const count = 200
 
 const generateRoutes = (count: number) => {
+  logger.debug(`>>> Entering generateRoutes(count=${count})`, { "event.action": "generateRoutes", "logrite.count": count });
   let routes = `import { Hono } from '../../../src'
 export const app = new Hono()`
   for (let i = 1; i <= count; i++) {
+    logger.debug(`generateRoutes(count=${count}): routes → <${typeof routes}>`, { "event.action": "generateRoutes", "logrite.count": count });
     routes += `
   .get('/route${i}/:id', (c) => {
     return c.json({
@@ -14,6 +17,7 @@ export const app = new Hono()`
     })
   })`
   }
+  logger.debug(`<<< Exiting generateRoutes(count=${count})`, { "event.action": "generateRoutes", "logrite.count": count });
   return routes
 }
 

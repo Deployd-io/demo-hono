@@ -7,6 +7,7 @@ import type { Context, ExecutionContext } from '../../context'
 import type { Hono } from '../../hono'
 import type { MiddlewareHandler } from '../../types'
 import { parseBody } from '../../utils/body'
+const logger = console;
 
 type MethodOverrideOptions = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,6 +60,7 @@ const DEFAULT_METHOD_FORM_NAME = '_method'
  */
 export const methodOverride = (options: MethodOverrideOptions): MiddlewareHandler =>
   async function methodOverride(c, next) {
+    logger.debug(`>>> Entering methodOverride(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "methodOverride" });
     if (c.req.method === 'GET') {
       return await next()
     }
@@ -68,13 +70,21 @@ export const methodOverride = (options: MethodOverrideOptions): MiddlewareHandle
     if (!(options.header || options.query)) {
       const contentType = c.req.header('content-type')
       const methodFormName = options.form || DEFAULT_METHOD_FORM_NAME
+      logger.debug(`methodOverride(options=<${typeof options}>): contentType → ${contentType}`, { "event.action": "methodOverride" });
+      logger.debug(`methodOverride(c=<${typeof c}>,next=<${typeof next}>): contentType → ${contentType}`, { "event.action": "methodOverride" });
       const clonedRequest = c.req.raw.clone()
       const newRequest = clonedRequest.clone()
       // Content-Type is `multipart/form-data`
+      logger.debug(`methodOverride(options=<${typeof options}>): clonedRequest → <${typeof clonedRequest}>`, { "event.action": "methodOverride" });
+      logger.debug(`methodOverride(c=<${typeof c}>,next=<${typeof next}>): clonedRequest → <${typeof clonedRequest}>`, { "event.action": "methodOverride" });
       if (contentType?.startsWith('multipart/form-data')) {
+        logger.debug(`methodOverride(options=<${typeof options}>): newRequest → <${typeof newRequest}>`, { "event.action": "methodOverride" });
+        logger.debug(`methodOverride(c=<${typeof c}>,next=<${typeof next}>): newRequest → <${typeof newRequest}>`, { "event.action": "methodOverride" });
         const form = await clonedRequest.formData()
         const method = form.get(methodFormName)
         if (method) {
+          logger.debug(`methodOverride(options=<${typeof options}>): form → <${typeof form}>`, { "event.action": "methodOverride" });
+          logger.debug(`methodOverride(c=<${typeof c}>,next=<${typeof next}>): form → <${typeof form}>`, { "event.action": "methodOverride" });
           const newForm = await newRequest.formData()
           newForm.delete(methodFormName)
           const newHeaders = new Headers(clonedRequest.headers)
@@ -87,11 +97,14 @@ export const methodOverride = (options: MethodOverrideOptions): MiddlewareHandle
           })
           return app.fetch(request, c.env, getExecutionCtx(c))
         }
+		logger.info(`methodOverride(options=<${typeof options}>): API call sent`, { "event.action": "methodOverride", "event.category": "network" });
       }
       // Content-Type is `application/x-www-form-urlencoded`
       if (contentType?.startsWith('application/x-www-form-urlencoded')) {
+		logger.info(`methodOverride(c=<${typeof c}>, next=<${typeof next}>): API call sent`, { "event.action": "methodOverride", "event.category": "network" });
         const params = await parseBody<Record<string, string>>(clonedRequest)
         const method = params[methodFormName]
+        logger.debug(`methodOverride(c=<${typeof c}>,next=<${typeof next}>): method → ${method}`, { "event.action": "methodOverride" });
         if (method) {
           delete params[methodFormName]
           const newParams = new URLSearchParams(params)
@@ -133,16 +146,20 @@ export const methodOverride = (options: MethodOverrideOptions): MiddlewareHandle
         const request = new Request(url.toString(), requestInit)
         return app.fetch(request, c.env, getExecutionCtx(c))
       }
+      logger.debug(`<<< Exiting methodOverride(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "methodOverride" });
     }
     await next()
   }
 
 const getExecutionCtx = (c: Context) => {
+  logger.debug(`>>> Entering getExecutionCtx(c=<${typeof c}>)`, { "event.action": "getExecutionCtx" });
   let executionCtx: ExecutionContext | undefined
   try {
     executionCtx = c.executionCtx
   } catch {
+    logger.error(`Exception in getExecutionCtx(c=<${typeof c}>): (no error binding)`, { "event.action": "getExecutionCtx", "event.category": "process" });
     // Do nothing
   }
+  logger.debug(`<<< Exiting getExecutionCtx(c=<${typeof c}>)`, { "event.action": "getExecutionCtx" });
   return executionCtx
 }
