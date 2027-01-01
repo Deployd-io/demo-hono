@@ -6,6 +6,7 @@
 import type { MiddlewareHandler } from '../../types'
 import { parseAccept } from '../../utils/accept'
 import { COMPRESSIBLE_CONTENT_TYPE_REGEX } from '../../utils/compress'
+const logger = console;
 
 export { COMPRESSIBLE_CONTENT_TYPE_REGEX }
 
@@ -25,21 +26,25 @@ const selectEncoding = (
   header: string | undefined,
   candidates: readonly Encoding[]
 ): Encoding | undefined => {
+  logger.debug(`>>> Entering selectEncoding(header=<${typeof header}>,candidates=<${typeof candidates}>)`, { "event.action": "selectEncoding" });
   if (header === undefined) {
     return undefined
   }
   const accepts = parseAccept(header)
   const wildcardQ = accepts.find((a) => a.type === '*')?.q
+  logger.debug(`selectEncoding(header=<${typeof header}>,candidates=<${typeof candidates}>): accepts → <${typeof accepts}>`, { "event.action": "selectEncoding" });
   let best: { encoding: Encoding; q: number } | undefined
   for (const enc of candidates) {
     const explicit = accepts.find((a) => a.type.toLowerCase() === enc)
     const q = explicit ? explicit.q : (wildcardQ ?? 0)
     if (q === 1) {
+      logger.debug(`selectEncoding(header=<${typeof header}>,candidates=<${typeof candidates}>): explicit → <${typeof explicit}>`, { "event.action": "selectEncoding" });
       return enc
     } else if (q > 0 && (!best || q > best.q)) {
       best = { encoding: enc, q }
     }
   }
+  logger.debug(`<<< Exiting selectEncoding(header=<${typeof header}>,candidates=<${typeof candidates}>)`, { "event.action": "selectEncoding" });
   return best?.encoding
 }
 
@@ -70,6 +75,7 @@ const varyAcceptEncodingRegExp = /(?:^|,)\s*accept-encoding\s*(?:,|$)/i
  * ```
  */
 export const compress = (options?: CompressionOptions): MiddlewareHandler => {
+  logger.debug(`>>> Entering compress(options=<${typeof options}>)`, { "event.action": "compress" });
   const threshold = options?.threshold ?? 1024
   const candidates: readonly Encoding[] = options?.encoding ? [options.encoding] : ENCODING_TYPES
 
@@ -133,11 +139,14 @@ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
       ctx.res.headers.set('ETag', `W/${etag}`)
     }
   }
+  logger.debug(`<<< Exiting compress(options=<${typeof options}>)`, { "event.action": "compress" });
 }
 
 const shouldTransform = (res: Response) => {
+  logger.debug(`>>> Entering shouldTransform(res=<${typeof res}>)`, { "event.action": "shouldTransform" });
   const cacheControl = res.headers.get('Cache-Control')
   // Don't compress for Cache-Control: no-transform
   // https://tools.ietf.org/html/rfc7234#section-5.2.2.4
+  logger.debug(`<<< Exiting shouldTransform(res=<${typeof res}>)`, { "event.action": "shouldTransform" });
   return !cacheControl || !cacheControlNoTransformRegExp.test(cacheControl)
 }

@@ -1,7 +1,9 @@
+const logger = console;
 const mergeBuffers = (
   buffer1: ArrayBuffer | undefined,
   buffer2: Uint8Array<ArrayBuffer>
 ): Uint8Array<ArrayBuffer> => {
+  logger.debug(`>>> Entering mergeBuffers(buffer1=<${typeof buffer1}>,buffer2=<${typeof buffer2}>)`, { "event.action": "mergeBuffers" });
   if (!buffer1) {
     return buffer2
   }
@@ -10,6 +12,8 @@ const mergeBuffers = (
   )
   merged.set(new Uint8Array(buffer1), 0)
   merged.set(buffer2, buffer1.byteLength)
+  logger.debug(`mergeBuffers(buffer1=<${typeof buffer1}>,buffer2=<${typeof buffer2}>): merged → <${typeof merged}>`, { "event.action": "mergeBuffers" });
+  logger.debug(`<<< Exiting mergeBuffers(buffer1=<${typeof buffer1}>,buffer2=<${typeof buffer2}>)`, { "event.action": "mergeBuffers" });
   return merged
 }
 
@@ -19,6 +23,7 @@ export const generateDigest = async (
   stream: ReadableStream<Uint8Array<ArrayBuffer>> | null,
   generator: (body: Uint8Array<ArrayBuffer>) => ArrayBuffer | Promise<ArrayBuffer>
 ): Promise<string | null> => {
+  logger.debug(`>>> Entering generateDigest(stream=<${typeof stream}>,generator=<${typeof generator}>)`, { "event.action": "generateDigest" });
   if (!stream) {
     return null
   }
@@ -28,11 +33,14 @@ export const generateDigest = async (
   let chunkLength = 0
 
   const digest = async (body: Uint8Array<ArrayBuffer>) => {
+    logger.debug(`>>> Entering digest(body=<${typeof body}>)`, { "event.action": "digest" });
     result = await generator(mergeBuffers(result, body))
+    logger.debug(`<<< Exiting digest(body=<${typeof body}>)`, { "event.action": "digest" });
   }
 
   const reader = stream.getReader()
   for (;;) {
+    logger.debug(`generateDigest(stream=<${typeof stream}>,generator=<${typeof generator}>): reader → <${typeof reader}>`, { "event.action": "generateDigest" });
     const { value, done } = await reader.read()
     if (done) {
       break
@@ -70,6 +78,7 @@ export const generateDigest = async (
       if (chunk?.byteLength !== CHUNK_SIZE) {
         const nextChunk = new Uint8Array<ArrayBuffer>(new ArrayBuffer(CHUNK_SIZE))
         if (chunk) {
+          logger.debug(`generateDigest(stream=<${typeof stream}>,generator=<${typeof generator}>): nextChunk → <${typeof nextChunk}>`, { "event.action": "generateDigest" });
           nextChunk.set(chunk.subarray(0, chunkLength))
         }
         chunk = nextChunk

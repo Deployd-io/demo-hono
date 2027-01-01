@@ -18,14 +18,17 @@ WT=$(mktemp -d)/hono-base
 RESULTS=$(mktemp)
 
 cleanup() {
+echo "[DEBUG] >>> Entering cleanup()" >&2
   git -C "$ROOT" worktree remove --force "$WT" 2>/dev/null || true
   rm -f "$RESULTS"
+local __lr_rc=$?; echo "[DEBUG] <<< Exiting cleanup()" >&2; (exit $__lr_rc)
 }
 trap cleanup EXIT
 
 git -C "$ROOT" worktree add --detach -q "$WT" "$REF"
 
 run_variant() { # <label> <src>
+echo "[DEBUG] >>> Entering run_variant()" >&2
   HONO_JSON=1 HONO_LABEL="$1" HONO_SRC="$2" $RUNTIME ./bench.mts >>"$RESULTS" 2>/dev/null
 }
 

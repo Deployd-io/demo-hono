@@ -3,6 +3,7 @@ import { getRuntimeKey } from '../../src/helper/adapter'
 import { Hono } from '../../src/index'
 import { basicAuth } from '../../src/middleware/basic-auth'
 import { jwt } from '../../src/middleware/jwt'
+const logger = console;
 
 declare global {
   var __fastlyComputeNodeDefaultCrypto: boolean | undefined
@@ -22,6 +23,7 @@ const app = new Hono()
 describe('Hello World', () => {
   app.get('/', (c) => c.text('Hello! Compute!'))
   app.get('/runtime-name', (c) => {
+    logger.debug(`>>> Entering GET_runtime_name(c=<${typeof c}>)`, { "event.action": "GET_runtime_name" });
     return c.text(getRuntimeKey())
   })
 

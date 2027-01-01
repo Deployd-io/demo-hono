@@ -2,12 +2,15 @@ import { compose } from './compose'
 import { Context } from './context'
 import type { Params } from './router'
 import type { Next } from './types'
+const logger = console;
 
 type MiddlewareTuple = [[Function, unknown], Params]
 
 class ExpectedError extends Error {}
 
 function buildMiddlewareTuple(fn: Function, params?: Params): MiddlewareTuple {
+  logger.debug(`>>> Entering buildMiddlewareTuple(fn=<${typeof fn}>,params=<${typeof params}>)`, { "event.action": "buildMiddlewareTuple" });
+  logger.debug(`<<< Exiting buildMiddlewareTuple(fn=<${typeof fn}>,params=<${typeof params}>)`, { "event.action": "buildMiddlewareTuple" });
   return [[fn, undefined], params || {}]
 }
 
@@ -17,6 +20,7 @@ describe('compose', () => {
   const a = async (c: Context, next: Next) => {
     c.set('log', 'log')
     await next()
+    logger.debug(`<<< Exiting a(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "a" });
   }
 
   const b = async (c: Context, next: Next) => {
@@ -25,14 +29,19 @@ describe('compose', () => {
   }
 
   const c = async (c: Context, next: Next) => {
+    logger.debug(`>>> Entering c(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "c" });
     c.set('xxx', 'yyy')
     await next()
     c.set('zzz', 'xxx')
+    logger.debug(`<<< Exiting c(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "c" });
   }
 
   const handler = async (c: Context, next: Next) => {
+    logger.debug(`>>> Entering handler(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "handler" });
     c.set('log', `${c.get('log')} message`)
     await next()
+    logger.debug(`>>> Entering handler(c=<${typeof c}>)`, { "event.action": "handler" });
+    logger.debug(`<<< Exiting handler(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "handler" });
     return c.json({ message: 'new response' })
   }
 
@@ -91,11 +100,13 @@ describe('Handler and middlewares', () => {
   const mHandlerFoo = async (c: Context, next: Next) => {
     c.req.raw.headers.append('x-header-foo', 'foo')
     await next()
+    logger.debug(`<<< Exiting mHandlerFoo(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "mHandlerFoo" });
   }
 
   const mHandlerBar = async (c: Context, next: Next) => {
     await next()
     c.header('x-header-bar', 'bar')
+    logger.debug(`<<< Exiting mHandlerBar(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "mHandlerBar" });
   }
 
   const handler = (c: Context) => {
@@ -127,7 +138,9 @@ describe('compose with Context - 200 success', () => {
     return c.text('Hello')
   }
   const mHandler = async (_c: Context, next: Next) => {
+    logger.debug(`>>> Entering mHandler(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "mHandler" });
     await next()
+    logger.debug(`<<< Exiting mHandler(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "mHandler" });
   }
 
   middleware.push(buildMiddlewareTuple(handler))
@@ -147,9 +160,11 @@ describe('compose with Context - 404 not found', () => {
 
   const req = new Request('http://localhost/')
   const onNotFound = (c: Context) => {
+    logger.debug(`<<< Exiting onNotFound(c=<${typeof c}>)`, { "event.action": "onNotFound" });
     return c.text('onNotFound', 404)
   }
   const onNotFoundAsync = async (c: Context) => {
+    logger.debug(`<<< Exiting onNotFoundAsync(c=<${typeof c}>)`, { "event.action": "onNotFoundAsync" });
     return c.text('onNotFoundAsync', 404)
   }
   const mHandler = async (_c: Context, next: Next) => {
@@ -212,6 +227,7 @@ describe('compose with Context - next() below', () => {
   const c: Context = new Context(req)
   const handler = (c: Context) => {
     const message = c.req.header('x-custom') || 'blank'
+    logger.debug('>>> Entering handler()', { "event.action": "handler" });
     return c.text(message)
   }
   const mHandler = async (c: Context, next: Next) => {
@@ -322,7 +338,9 @@ describe('compose with Context - not finalized', () => {
   it('Should not be finalized - lack `return Response`', async () => {
     const middleware2: MiddlewareTuple[] = []
     const mHandler3 = async (_c: Context, next: Next) => {
+      logger.debug(`>>> Entering mHandler3(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "mHandler3" });
       await next()
+      logger.debug(`<<< Exiting mHandler3(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "mHandler3" });
     }
     const handler = async () => {}
     middleware2.push(buildMiddlewareTuple(mHandler3))
@@ -343,6 +361,7 @@ describe('compose with Context - next', () => {
       await next()
     }
     const mHandler2 = async (_c: Context, next: Next) => {
+      logger.debug(`>>> Entering mHandler2(_c=<${typeof _c}>,next=<${typeof next}>)`, { "event.action": "mHandler2" });
       await next()
       await next()
     }
@@ -712,6 +731,8 @@ describe('Compose', function () {
   it('should not affect the original middleware array', () => {
     const middleware: MiddlewareTuple[] = []
     const fn1 = (_ctx: Context, next: Next) => {
+      logger.debug(`>>> Entering fn1(_ctx=<${typeof _ctx}>,next=<${typeof next}>)`, { "event.action": "fn1" });
+      logger.debug(`<<< Exiting fn1(_ctx=<${typeof _ctx}>,next=<${typeof next}>)`, { "event.action": "fn1" });
       return next()
     }
     middleware.push(buildMiddlewareTuple(fn1))

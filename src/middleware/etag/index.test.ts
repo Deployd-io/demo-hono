@@ -1,11 +1,15 @@
 import { Hono } from '../../hono'
 import { RETAINED_304_HEADERS, etag } from '.'
+const logger = console;
 
 const createPatternedBody = (length: number) => {
+  logger.debug(`>>> Entering createPatternedBody(length=${length})`, { "event.action": "createPatternedBody", "logrite.length": length });
   const body = new Uint8Array(length)
   for (let i = 0; i < body.byteLength; i++) {
     body[i] = i % 256
   }
+  logger.debug(`createPatternedBody(length=${length}): body → <${typeof body}>`, { "event.action": "createPatternedBody", "logrite.length": length });
+  logger.debug(`<<< Exiting createPatternedBody(length=${length})`, { "event.action": "createPatternedBody", "logrite.length": length });
   return body
 }
 
@@ -14,9 +18,11 @@ describe('Etag Middleware', () => {
     const app = new Hono()
     app.use('/etag/*', etag())
     app.get('/etag/abc', (c) => {
+      logger.debug(`>>> Entering GET_etag_abc(c=<${typeof c}>)`, { "event.action": "GET_etag_abc" });
       return c.text('Hono is hot')
     })
     app.get('/etag/def', (c) => {
+      logger.debug(`>>> Entering GET_etag_def(c=<${typeof c}>)`, { "event.action": "GET_etag_def" });
       return c.json({ message: 'Hono is hot' })
     })
     let res = await app.request('http://localhost/etag/abc')
@@ -65,6 +71,7 @@ describe('Etag Middleware', () => {
     const app = new Hono()
     app.use('/etag/*', etag())
     app.get('/etag', async (c) => {
+      logger.debug(`>>> Entering GET_etag(c=<${typeof c}>)`, { "event.action": "GET_etag" });
       return c.body(new Uint8Array(1))
     })
 
@@ -78,9 +85,11 @@ describe('Etag Middleware', () => {
     const app = new Hono()
     app.use('/etag/*', etag())
     app.get('/etag/ab1', (c) => {
+      logger.debug(`>>> Entering GET_etag_ab1(c=<${typeof c}>)`, { "event.action": "GET_etag_ab1" });
       return c.body(new ArrayBuffer(1))
     })
     app.get('/etag/ab2', (c) => {
+      logger.debug(`>>> Entering GET_etag_ab2(c=<${typeof c}>)`, { "event.action": "GET_etag_ab2" });
       return c.body(new ArrayBuffer(2))
     })
 
@@ -94,9 +103,11 @@ describe('Etag Middleware', () => {
     const app = new Hono()
     app.use('/etag/*', etag())
     app.get('/etag/ui1', (c) => {
+      logger.debug(`>>> Entering GET_etag_ui1(c=<${typeof c}>)`, { "event.action": "GET_etag_ui1" });
       return c.body(new Uint8Array([1, 2, 3]))
     })
     app.get('/etag/ui2', (c) => {
+      logger.debug(`>>> Entering GET_etag_ui2(c=<${typeof c}>)`, { "event.action": "GET_etag_ui2" });
       return c.body(new Uint8Array([1, 2, 3, 4]))
     })
 
@@ -110,17 +121,21 @@ describe('Etag Middleware', () => {
     const app = new Hono()
     app.use('/etag/*', etag())
     app.get('/etag/rs1', (c) => {
+      logger.debug(`>>> Entering GET_etag_rs1(c=<${typeof c}>)`, { "event.action": "GET_etag_rs1" });
       return c.body(
         new ReadableStream({
           start(controller) {
+            logger.debug(`>>> Entering start(controller=<${typeof controller}>)`, { "event.action": "start" });
             controller.enqueue(new Uint8Array([1]))
             controller.enqueue(new Uint8Array([2]))
             controller.close()
+            logger.debug(`<<< Exiting start(controller=<${typeof controller}>)`, { "event.action": "start" });
           },
         })
       )
     })
     app.get('/etag/rs2', (c) => {
+      logger.debug(`>>> Entering GET_etag_rs2(c=<${typeof c}>)`, { "event.action": "GET_etag_rs2" });
       return c.body(
         new ReadableStream({
           start(controller) {
@@ -466,6 +481,7 @@ describe('Etag Middleware', () => {
     const app = new Hono()
     app.use('/etag/*', etag())
     app.get('/etag/multi-headers', (c) => {
+      logger.debug(`>>> Entering GET_etag_multi_headers(c=<${typeof c}>)`, { "event.action": "GET_etag_multi_headers" });
       c.header('X-Custom-1', 'val1')
       c.header('X-Custom-2', 'val2')
       c.header('X-Custom-3', 'val3')

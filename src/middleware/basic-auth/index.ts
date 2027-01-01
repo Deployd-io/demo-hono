@@ -8,6 +8,7 @@ import { HTTPException } from '../../http-exception'
 import type { MiddlewareHandler } from '../../types'
 import { auth } from '../../utils/basic-auth'
 import { timingSafeEqual } from '../../utils/buffer'
+const logger = console;
 
 type MessageFunction = (c: Context) => string | object | Promise<string | object>
 
@@ -81,9 +82,12 @@ export const basicAuth = (
   options: BasicAuthOptions,
   ...users: { username: string; password: string }[]
 ): MiddlewareHandler => {
+  logger.debug(`>>> Entering basicAuth(options=<${typeof options}>,users=<redacted>)`, { "event.action": "basicAuth" });
   const usernamePasswordInOptions = 'username' in options && 'password' in options
   const verifyUserInOptions = 'verifyUser' in options
 
+  logger.debug(`basicAuth(options=<${typeof options}>,users=<redacted>): usernamePasswordInOptions → <redacted>`, { "event.action": "basicAuth" });
+  logger.debug(`basicAuth(options=<${typeof options}>,users=<redacted>): verifyUserInOptions → <${typeof verifyUserInOptions}>`, { "event.action": "basicAuth" });
   if (!(usernamePasswordInOptions || verifyUserInOptions)) {
     throw new Error(
       'basic auth middleware requires options for "username and password" or "verifyUser"'
@@ -92,10 +96,12 @@ export const basicAuth = (
 
   if (!options.realm) {
     options.realm = 'Secure Area'
+    logger.debug(`basicAuth(options=<${typeof options}>,users=<redacted>): options.realm → <${options && typeof options.realm}>`, { "event.action": "basicAuth" });
   }
 
   if (!options.invalidUserMessage) {
     options.invalidUserMessage = 'Unauthorized'
+    logger.debug(`basicAuth(options=<${typeof options}>,users=<redacted>): options.invalidUserMessage → <${options && typeof options.invalidUserMessage}>`, { "event.action": "basicAuth" });
   }
 
   if (usernamePasswordInOptions) {

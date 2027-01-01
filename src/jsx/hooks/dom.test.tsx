@@ -20,6 +20,7 @@ import {
   useTransition,
   useViewTransition,
 } from '.'
+const logger = console;
 
 describe('Hooks', () => {
   beforeAll(() => {
@@ -44,6 +45,7 @@ describe('Hooks', () => {
       const reducer = (state: number, action: number) => state + action
       const functions: Function[] = []
       const App = () => {
+        logger.debug('>>> Entering App()', { "event.action": "App" });
         const [state, dispatch] = useReducer(reducer, 0)
         functions.push(dispatch)
         return (
@@ -93,7 +95,9 @@ describe('Hooks', () => {
       const promise = new Promise<void>((r) => (resolve = r))
 
       const Counter = ({ count }: { count: number }) => {
+        logger.debug('>>> Entering Counter()', { "event.action": "Counter" });
         use(promise)
+        logger.debug('<<< Exiting Counter()', { "event.action": "Counter" });
         return <div>{count}</div>
       }
 
@@ -199,9 +203,11 @@ describe('Hooks', () => {
       const promise = new Promise<void>((_, r) => (reject = r))
       let called = 0
       const Component = () => {
+        logger.debug('>>> Entering Component()', { "event.action": "Component" });
         const [isPending, startTransition] = useTransition()
         called++
 
+        logger.debug('<<< Exiting Component()', { "event.action": "Component" });
         return (
           <div>
             <button
@@ -313,14 +319,18 @@ describe('Hooks', () => {
     it('deferred', async () => {
       const promiseMap = {} as Record<number, Promise<number>>
       const getPromise = (count: number) => {
+        logger.debug(`>>> Entering getPromise(count=${count})`, { "event.action": "getPromise", "logrite.count": count });
+        logger.debug(`<<< Exiting getPromise(count=${count})`, { "event.action": "getPromise", "logrite.count": count });
         return (promiseMap[count] ||= new Promise((r) => setTimeout(() => r(count + 1))))
       }
       const ShowCount = ({ count }: { count: number }) => {
+        logger.debug('>>> Entering ShowCount()', { "event.action": "ShowCount" });
         if (count === 0) {
           return <div>0</div>
         }
 
         const c = use(getPromise(count))
+        logger.debug('<<< Exiting ShowCount()', { "event.action": "ShowCount" });
         return <div>{c}</div>
       }
 
@@ -640,6 +650,7 @@ describe('Hooks', () => {
     it('simple', async () => {
       const ref: { current: { focus: () => void } | null } = createRef()
       const SubApp = () => {
+        logger.debug('>>> Entering SubApp()', { "event.action": "SubApp" });
         useImperativeHandle(
           ref,
           () => ({
@@ -649,6 +660,7 @@ describe('Hooks', () => {
           }),
           []
         )
+        logger.debug('<<< Exiting SubApp()', { "event.action": "SubApp" });
         return <div />
       }
       const App = () => {
@@ -774,12 +786,14 @@ describe('Hooks', () => {
         const value = useSyncExternalStore(subscribe, () => state[key])
 
         useLayoutEffect(() => {
+          logger.debug('>>> Entering App useLayoutEffect()');
           setKey('b')
           queueMicrotask(() => {
             state.b = 'b1'
           })
         }, [])
 
+        logger.debug('<<< Exiting App useLayoutEffect()');
         return <div>{value}</div>
       }
 

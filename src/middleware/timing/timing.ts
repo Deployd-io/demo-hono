@@ -6,6 +6,7 @@
 import type { Context } from '../../context'
 import type { MiddlewareHandler } from '../../types'
 import '../../context'
+const logger = console;
 
 export type TimingVariables = {
   metric?: {
@@ -28,9 +29,12 @@ interface TimingOptions {
 }
 
 const getTime = (): number => {
+  logger.debug('>>> Entering getTime()', { "event.action": "getTime" });
   try {
     return performance.now()
   } catch {}
+  logger.error('Exception in getTime()', { "event.action": "getTime", "event.category": "process" });
+  logger.debug('<<< Exiting getTime()', { "event.action": "getTime" });
   return Date.now()
 }
 
@@ -74,6 +78,7 @@ const getTime = (): number => {
  * ```
  */
 export const timing = (config?: TimingOptions): MiddlewareHandler => {
+  logger.debug(`>>> Entering timing(config=<${typeof config}>)`, { "event.action": "timing" });
   const options: TimingOptions = {
     total: true,
     enabled: true,
@@ -123,6 +128,7 @@ export const timing = (config?: TimingOptions): MiddlewareHandler => {
       }
     }
   }
+  logger.debug(`<<< Exiting timing(config=<${typeof config}>)`, { "event.action": "timing" });
 }
 
 interface SetMetric {
@@ -153,6 +159,7 @@ export const setMetric: SetMetric = (
   description?: string,
   precision?: number
 ) => {
+  logger.debug(`>>> Entering setMetric(c=<${typeof c}>,name=<${typeof name}>,valueDescription=<${typeof valueDescription}>,description=<${typeof description}>,precision=${precision})`, { "event.action": "setMetric", "logrite.precision": precision });
   const metrics = c.get('metric')
   if (!metrics) {
     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
@@ -170,6 +177,7 @@ export const setMetric: SetMetric = (
 
     metrics.headers.push(metric)
   }
+  logger.debug(`<<< Exiting setMetric(c=<${typeof c}>,name=<${typeof name}>,valueDescription=<${typeof valueDescription}>,description=<${typeof description}>,precision=${precision})`, { "event.action": "setMetric", "logrite.precision": precision });
 }
 
 /**
@@ -191,6 +199,7 @@ export const startTime = (c: Context, name: string, description?: string) => {
     return
   }
   metrics.timers.set(name, { description, start: getTime() })
+  logger.debug(`<<< Exiting startTime(c=<${typeof c}>,name=<${typeof name}>,description=<${typeof description}>)`, { "event.action": "startTime" });
 }
 
 /**
@@ -206,6 +215,7 @@ export const startTime = (c: Context, name: string, description?: string) => {
  * ```
  */
 export const endTime = (c: Context, name: string, precision?: number) => {
+  logger.debug(`>>> Entering endTime(c=<${typeof c}>,name=<${typeof name}>,precision=${precision})`, { "event.action": "endTime", "logrite.precision": precision });
   const metrics = c.get('metric')
   if (!metrics) {
     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
@@ -222,6 +232,7 @@ export const endTime = (c: Context, name: string, precision?: number) => {
 
   setMetric(c, name, duration, description, precision)
   metrics.timers.delete(name)
+  logger.debug(`<<< Exiting endTime(c=<${typeof c}>,name=<${typeof name}>,precision=${precision})`, { "event.action": "endTime", "logrite.precision": precision });
 }
 
 /**
@@ -248,8 +259,10 @@ export async function wrapTime<T>(
   description?: string,
   precision?: number
 ): Promise<T> {
+  logger.debug(`>>> Entering wrapTime(c=<${typeof c}>,name=<${typeof name}>,callable=<${typeof callable}>,description=<${typeof description}>,precision=${precision})`, { "event.action": "wrapTime", "logrite.precision": precision });
   startTime(c, name, description)
   try {
+    logger.debug(`<<< Exiting wrapTime(c=<${typeof c}>,name=<${typeof name}>,callable=<${typeof callable}>,description=<${typeof description}>,precision=${precision})`, { "event.action": "wrapTime", "logrite.precision": precision });
     return await callable
   } finally {
     endTime(c, name, precision)

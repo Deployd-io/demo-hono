@@ -11,22 +11,28 @@ import {
   replaceUrlParam,
   replaceUrlProtocol,
 } from './utils'
+const logger = console;
 
 const createProxy = (callback: Callback, path: string[]) => {
   const proxy: unknown = new Proxy(() => {}, {
     get(_obj, key) {
+      logger.debug(`>>> Entering get(_obj=<${typeof _obj}>,key=<${typeof key}>)`, { "event.action": "get" });
       if (typeof key !== 'string' || key === 'then') {
         return undefined
       }
+      logger.debug(`<<< Exiting get(_obj=<${typeof _obj}>,key=<${typeof key}>)`, { "event.action": "get" });
       return createProxy(callback, [...path, key])
     },
     apply(_1, _2, args) {
+      logger.debug(`>>> Entering apply(_1=<${typeof _1}>,_2=<${typeof _2}>,args=<${typeof args}>)`, { "event.action": "apply" });
+      logger.debug(`<<< Exiting apply(_1=<${typeof _1}>,_2=<${typeof _2}>,args=<${typeof args}>)`, { "event.action": "apply" });
       return callback({
         path,
         args,
       })
     },
   })
+  logger.debug(`<<< Exiting createProxy(callback=<${typeof callback}>,path=<${typeof path}>)`, { "event.action": "createProxy" });
   return proxy
 }
 
@@ -48,7 +54,10 @@ class ClientRequestImpl {
   ) {
     this.url = url
     this.method = method
+    logger.debug(`constructor(url=<${typeof url}>,method=${method},options=<${typeof options}>): this.url → <${typeof this.url}>`, { "event.action": "constructor", "logrite.method": method });
     this.buildSearchParams = options.buildSearchParams
+    logger.debug(`constructor(url=<${typeof url}>,method=${method},options=<${typeof options}>): this.buildSearchParams → <${typeof this.buildSearchParams}>`, { "event.action": "constructor", "logrite.method": method });
+    logger.debug(`<<< Exiting constructor(url=<${typeof url}>,method=${method},options=<${typeof options}>)`, { "event.action": "constructor", "logrite.method": method });
   }
   fetch = async (
     args?: ValidationTargets<FormValue> & {
@@ -135,6 +144,7 @@ export const hc = <T extends Hono<any, any, any>, Prefix extends string = string
   options?: ClientRequestOptions
 ) =>
   createProxy(function proxyCallback(opts) {
+    logger.debug(`>>> Entering proxyCallback(buildSearchParamsOption=<<redacted>>)`, { "event.action": "proxyCallback" });
     const buildSearchParamsOption = options?.buildSearchParams ?? buildSearchParams
     const parts = [...opts.path]
     const lastParts = parts.slice(-3).reverse()
@@ -205,6 +215,7 @@ export const hc = <T extends Hono<any, any, any>, Prefix extends string = string
         if (options?.webSocket !== undefined && typeof options.webSocket === 'function') {
           return options.webSocket(...args)
         }
+        logger.debug(`<<< Exiting establishWebSocket(args=<${typeof args}>)`, { "event.action": "establishWebSocket" });
         return new WebSocket(...args)
       }
 
@@ -228,5 +239,6 @@ export const hc = <T extends Hono<any, any, any>, Prefix extends string = string
       const args = deepMerge<ClientRequestOptions>(options, reqOptions)
       return req.fetch(opts.args[0], args)
     }
+	logger.info(`proxyCallback(buildSearchParamsOption=<${typeof buildSearchParamsOption}>): API call sent`, { "event.action": "proxyCallback", "event.category": "network" });
     return req
   }, []) as UnionToIntersection<Client<T, Prefix>>

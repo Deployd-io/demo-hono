@@ -2,6 +2,7 @@ import { Context } from '../../context'
 import type { Hono } from '../../hono'
 import { HTTPException } from '../../http-exception'
 import type { BlankSchema, Env, Input, MiddlewareHandler, Schema } from '../../types'
+const logger = console;
 
 // Ref: https://github.com/cloudflare/workerd/blob/main/types/defines/pages.d.ts
 
@@ -63,6 +64,8 @@ export function handleMiddleware<E extends Env = {}, P extends string = any, I e
       executionCtx,
     })
 
+    logger.debug(`handleMiddleware(middleware=<${typeof middleware}>): context → <${typeof context}>`, { "event.action": "handleMiddleware" });
+    logger.debug(`>>> Entering handleMiddleware(middleware=<${typeof middleware}>)`, { "event.action": "handleMiddleware" });
     let response: Response | void = undefined
 
     try {
@@ -70,6 +73,7 @@ export function handleMiddleware<E extends Env = {}, P extends string = any, I e
         try {
           context.res = await executionCtx.next()
         } catch (error) {
+          logger.error(`Exception in handleMiddleware(middleware=<${typeof middleware}>): <${error instanceof Error ? error.name : typeof error}>`, { "event.action": "handleMiddleware", "event.category": "process" });
           if (error instanceof Error) {
             context.error = error
           } else {
@@ -97,6 +101,7 @@ export function handleMiddleware<E extends Env = {}, P extends string = any, I e
       throw context.error
     }
 
+    logger.debug(`<<< Exiting handleMiddleware(middleware=<${typeof middleware}>)`, { "event.action": "handleMiddleware" });
     return context.res
   }
 }
@@ -112,10 +117,13 @@ declare abstract class FetcherLike {
  *
  */
 export const serveStatic = (): MiddlewareHandler => {
+  logger.debug('>>> Entering serveStatic()', { "event.action": "serveStatic" });
+  logger.debug('<<< Exiting serveStatic()', { "event.action": "serveStatic" });
   return async (c) => {
     const env = c.env as { ASSETS: FetcherLike }
     const res = await env.ASSETS.fetch(c.req.raw)
     if (res.status === 404) {
+      const _start_serveStatic_114 = Date.now();
       return c.notFound()
     }
     return res

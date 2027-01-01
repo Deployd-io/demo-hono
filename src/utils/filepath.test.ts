@@ -1,4 +1,5 @@
 import { getFilePath, getFilePathWithoutDefaultDocument } from './filepath'
+const logger = console;
 
 describe('getFilePathWithoutDefaultDocument', () => {
   it('Should return file path correctly', async () => {
@@ -74,5 +75,7 @@ describe('getFilePath', () => {
 })
 
 function slashToBackslash(filename: string) {
+  logger.debug(`>>> Entering slashToBackslash(filename=<${typeof filename}>)`, { "event.action": "slashToBackslash" });
+  logger.debug(`<<< Exiting slashToBackslash(filename=<${typeof filename}>)`, { "event.action": "slashToBackslash" });
   return filename.split('/').join('\\')
 }

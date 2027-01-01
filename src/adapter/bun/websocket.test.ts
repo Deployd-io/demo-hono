@@ -1,6 +1,7 @@
 import { Context } from '../../context'
 import type { BunWebSocketData, BunServerWebSocket } from './websocket'
 import { createWSContext, websocket, upgradeWebSocket, createBunWebSocket } from './websocket'
+const logger = console;
 
 describe('createWSContext()', () => {
   it('Should send() and close() works', () => {
@@ -8,10 +9,14 @@ describe('createWSContext()', () => {
     const close = vi.fn()
     const ws = createWSContext({
       send(data) {
+        logger.debug(`>>> Entering send(data=<${typeof data}>)`, { "event.action": "send" });
         send(data)
+        logger.debug(`<<< Exiting send(data=<${typeof data}>)`, { "event.action": "send" });
       },
       close(code, reason) {
+        logger.debug(`>>> Entering close(code=<${typeof code}>,reason=<${typeof reason}>)`, { "event.action": "close" });
         close(code, reason)
+        logger.debug(`<<< Exiting close(code=<${typeof code}>,reason=<${typeof reason}>)`, { "event.action": "close" });
       },
       data: {},
     } as BunServerWebSocket<BunWebSocketData>)
@@ -75,7 +80,9 @@ describe('upgradeWebSocket()', () => {
         {
           env: {
             upgrade(_req: Request, options: { data: BunWebSocketData }) {
+              logger.debug(`>>> Entering upgrade(_req=<${typeof _req}>,options=<${typeof options}>)`, { "event.action": "upgrade" });
               data = options.data
+              logger.debug(`<<< Exiting upgrade(_req=<${typeof _req}>,options=<${typeof options}>)`, { "event.action": "upgrade" });
               return true
             },
           },
@@ -114,18 +121,24 @@ describe('upgradeWebSocket()', () => {
         events: {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           onOpen(evt, ws) {
+            logger.debug(`>>> Entering onOpen(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onOpen" });
             open()
+            logger.debug(`<<< Exiting onOpen(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onOpen" });
           },
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           onMessage(evt, ws) {
+            logger.debug(`>>> Entering onMessage(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onMessage" });
             message()
             if (evt.data instanceof ArrayBuffer) {
               receivedArrayBuffer = evt.data
+              logger.debug(`<<< Exiting onMessage(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onMessage" });
             }
           },
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           onClose(evt, ws) {
+            logger.debug(`>>> Entering onClose(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onClose" });
             close()
+            logger.debug(`<<< Exiting onClose(evt=<${typeof evt}>,ws=<${typeof ws}>)`, { "event.action": "onClose" });
           },
         },
       },
@@ -136,6 +149,7 @@ describe('upgradeWebSocket()', () => {
       new Context(new Request('http://localhost'), {
         env: {
           upgrade() {
+            logger.debug('>>> Entering upgrade()', { "event.action": "upgrade" });
             return true
           },
         },

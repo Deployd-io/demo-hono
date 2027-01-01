@@ -1,5 +1,6 @@
 import { Hono } from '../../hono'
 import { endTime, setMetric, startTime, timing, wrapTime } from '.'
+const logger = console;
 
 describe('Server-Timing API', () => {
   const app = new Hono()
@@ -17,29 +18,38 @@ describe('Server-Timing API', () => {
   )
   app.get('/', (c) => c.text('/'))
   app.get('/api', async (c) => {
+    logger.debug(`>>> Entering GET_api(c=<${typeof c}>)`, { "event.action": "GET_api" });
     startTime(c, name)
     await new Promise((r) => setTimeout(r, 30))
     endTime(c, name)
 
+    logger.debug(`<<< Exiting GET_api(c=<${typeof c}>)`, { "event.action": "GET_api" });
     return c.text('api!')
   })
   app.get('/api-wrap', async (c) => {
+    logger.debug(`>>> Entering GET_api_wrap(c=<${typeof c}>)`, { "event.action": "GET_api_wrap" });
     await wrapTime(c, name, new Promise((r) => setTimeout(r, 30)))
 
+    logger.debug(`<<< Exiting GET_api_wrap(c=<${typeof c}>)`, { "event.action": "GET_api_wrap" });
     return c.text('api!')
   })
   app.get('/api-wrap-throw', async (c) => {
+    logger.debug(`>>> Entering GET_api_wrap_throw(c=<${typeof c}>)`, { "event.action": "GET_api_wrap_throw" });
     try {
       await wrapTime(c, name, new Promise((_, r) => setTimeout(r, 30)))
     } catch (e) {
+      logger.error(`Exception in GET_api_wrap_throw(c=<${typeof c}>): <${e instanceof Error ? e.name : typeof e}>`, { "event.action": "GET_api_wrap_throw", "event.category": "process" });
+      logger.debug(`<<< Exiting GET_api_wrap_throw(c=<${typeof c}>)`, { "event.action": "GET_api_wrap_throw" });
       return c.text(`error :( ${e}`, 500)
     }
 
     return c.text('api!')
   })
   app.get('/cache', async (c) => {
+    logger.debug(`>>> Entering GET_cache(c=<${typeof c}>)`, { "event.action": "GET_cache" });
     setMetric(c, region, regionDesc)
 
+    logger.debug(`<<< Exiting GET_cache(c=<${typeof c}>)`, { "event.action": "GET_cache" });
     return c.text('cache!')
   })
 
@@ -109,6 +119,7 @@ describe('Server-Timing API', () => {
 
       autoEndApp.use('*', timing())
       autoEndApp.get('/', (c) => {
+        logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
         startTime(c, 'test')
         return c.text('/')
       })

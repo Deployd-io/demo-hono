@@ -22,9 +22,11 @@ import {
   keyframesCommon,
   viewTransitionCommon,
 } from '../../helper/css/common'
+const logger = console;
 export { rawCssString } from '../../helper/css/common'
 
 const splitRule = (rule: string): string[] => {
+  logger.debug(`>>> Entering splitRule(rule=<${typeof rule}>)`, { "event.action": "splitRule" });
   const result: string[] = []
   let startPos = 0
   let depth = 0
@@ -75,8 +77,10 @@ interface CreateCssJsxDomObjectsType {
 }
 
 export const createCssJsxDomObjects: CreateCssJsxDomObjectsType = ({ id }) => {
+  logger.debug('>>> Entering createCssJsxDomObjects()', { "event.action": "createCssJsxDomObjects" });
   let styleSheet: CSSStyleSheet | null | undefined = undefined
   const findStyleSheet = (): [CSSStyleSheet, Set<string>] | [] => {
+    logger.debug('>>> Entering findStyleSheet()', { "event.action": "findStyleSheet" });
     if (!styleSheet) {
       styleSheet = document.querySelector<HTMLStyleElement>(`style#${id}`)
         ?.sheet as CSSStyleSheet | null
@@ -86,10 +90,12 @@ export const createCssJsxDomObjects: CreateCssJsxDomObjectsType = ({ id }) => {
       }
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    logger.debug('<<< Exiting findStyleSheet()', { "event.action": "findStyleSheet" });
     return styleSheet ? [styleSheet, (styleSheet as any).addedStyles] : []
   }
 
   const insertRule = (className: string, styleString: string) => {
+    logger.debug(`>>> Entering insertRule(className=<${typeof className}>,styleString=<${typeof styleString}>)`, { "event.action": "insertRule" });
     const [sheet, addedStyles] = findStyleSheet()
     if (!sheet || !addedStyles) {
       Promise.resolve().then(() => {
@@ -110,16 +116,19 @@ export const createCssJsxDomObjects: CreateCssJsxDomObjectsType = ({ id }) => {
         sheet.insertRule(rule, sheet.cssRules.length)
       })
     }
+    logger.debug(`<<< Exiting insertRule(className=<${typeof className}>,styleString=<${typeof styleString}>)`, { "event.action": "insertRule" });
   }
 
   const cssObject = {
     toString(this: CssClassName): string {
+      logger.debug(`>>> Entering toString(this=<${typeof this}>)`, { "event.action": "toString" });
       const selector = this[SELECTOR]
       insertRule(selector, this[STYLE_STRING])
       this[SELECTORS].forEach(({ [CLASS_NAME]: className, [STYLE_STRING]: styleString }) => {
         insertRule(className, styleString)
       })
 
+      logger.debug(`<<< Exiting toString(this=<${typeof this}>)`, { "event.action": "toString" });
       return this[CLASS_NAME]
     },
   }
@@ -186,21 +195,28 @@ export const createCssContext = ({
   classNameSlug?: ClassNameSlug
   onInvalidSlug?: OnInvalidSlug
 }): DefaultContextType => {
+  logger.debug('>>> Entering createCssContext()', { "event.action": "createCssContext" });
   const [cssObject, Style] = createCssJsxDomObjects({ id })
 
   const newCssClassNameObject = (cssClassName: CssClassName): string => {
+    logger.debug(`>>> Entering newCssClassNameObject(cssClassName=<${typeof cssClassName}>)`, { "event.action": "newCssClassNameObject" });
     cssClassName.toString = cssObject.toString
+    logger.debug(`<<< Exiting newCssClassNameObject(cssClassName=<${typeof cssClassName}>)`, { "event.action": "newCssClassNameObject" });
     return cssClassName as unknown as string
   }
 
   const css: CssType = (strings, ...values) => {
+    logger.debug(`>>> Entering css(strings=<${typeof strings}>,values=<${typeof values}>)`, { "event.action": "css" });
+    logger.debug(`<<< Exiting css(strings=<${typeof strings}>,values=<${typeof values}>)`, { "event.action": "css" });
     return newCssClassNameObject(cssCommon(strings, values, classNameSlug, onInvalidSlug))
   }
 
   const cx: CxType = (...args) => {
+    logger.debug(`>>> Entering cx(args=<${typeof args}>)`, { "event.action": "cx" });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     args = cxCommon(args as any) as any
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    logger.debug(`<<< Exiting cx(args=<${typeof args}>)`, { "event.action": "cx" });
     return css(Array(args.length).fill('') as any, ...args)
   }
 

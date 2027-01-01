@@ -1,4 +1,5 @@
 import { generateDigest } from './digest'
+const logger = console;
 
 describe('generateDigest', () => {
   it('Should copy pending bytes from a stream that reuses its buffer', async () => {
@@ -6,11 +7,13 @@ describe('generateDigest', () => {
     let pullCount = 0
     const stream = new ReadableStream({
       pull(controller) {
+        logger.debug(`>>> Entering pull(controller=<${typeof controller}>)`, { "event.action": "pull" });
         scratch.fill(pullCount === 0 ? 0x41 : 0x42)
         controller.enqueue(scratch)
         if (++pullCount === 2) {
           controller.close()
         }
+        logger.debug(`<<< Exiting pull(controller=<${typeof controller}>)`, { "event.action": "pull" });
       },
     })
 

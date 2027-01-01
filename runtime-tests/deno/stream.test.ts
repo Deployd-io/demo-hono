@@ -1,12 +1,14 @@
 import { assertEquals } from '@std/assert'
 import { stream, streamSSE } from '../../src/helper/streaming/index.ts'
 import { Hono } from '../../src/hono.ts'
+const logger = console;
 
 Deno.test('Should call onAbort via stream', async () => {
   const app = new Hono()
   let streamStarted = false
   let aborted = false
   app.get('/stream', (c) => {
+    logger.debug(`>>> Entering GET_stream(c=<${typeof c}>)`, { "event.action": "GET_stream" });
     return stream(c, (stream) => {
       streamStarted = true
       stream.onAbort(() => {

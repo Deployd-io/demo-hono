@@ -13,6 +13,7 @@ import '../../context'
 import type { SignatureAlgorithm } from '../../utils/jwt/jwa'
 import type { SignatureKey } from '../../utils/jwt/jws'
 import type { VerifyOptions } from '../../utils/jwt/jwt'
+const logger = console;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type JwtVariables<T = any> = {
@@ -61,6 +62,7 @@ export const jwt = (options: {
   realm?: string
   verification?: VerifyOptions
 }): MiddlewareHandler => {
+  logger.debug(`>>> Entering jwt(options=<${typeof options}>)`, { "event.action": "jwt" });
   const verifyOpts = options.verification || {}
 
   if (!options || !options.secret) {
@@ -140,6 +142,7 @@ export const jwt = (options: {
         ...verifyOpts,
       })
     } catch (e) {
+      logger.error(`Exception in jwt(options=<${typeof options}>): <${e instanceof Error ? e.name : typeof e}>`); console.error(`Exception in jwt(ctx=<${typeof ctx}>,next=<${typeof next}>): <${e instanceof Error ? e.name : typeof e}>`, { "event.action": "jwt", "event.category": "process" });
       cause = e
     }
     if (!payload) {
@@ -169,12 +172,14 @@ function unauthorizedResponse(opts: {
   statusText?: string
   realm?: string
 }) {
+  logger.debug(`>>> Entering unauthorizedResponse(opts=<${typeof opts}>)`, { "event.action": "unauthorizedResponse" });
   // `realm` and `error_description` end up inside a quoted-string, so any `"`
   // they contain has to be escaped or the header is cut short. Same handling as
   // the bearer-auth middleware.
   const realm = (opts.realm ?? opts.ctx.req.url).replace(/"/g, '\\"')
   const errDescription = opts.errDescription.replace(/"/g, '\\"')
 
+  logger.debug(`unauthorizedResponse(opts=<${typeof opts}>): realm → <${typeof realm}>`, { "event.action": "unauthorizedResponse" });
   return new Response('Unauthorized', {
     status: 401,
     statusText: opts.statusText,
@@ -182,6 +187,7 @@ function unauthorizedResponse(opts: {
       'WWW-Authenticate': `Bearer realm="${realm}",error="${opts.error}",error_description="${errDescription}"`,
     },
   })
+  logger.debug(`<<< Exiting unauthorizedResponse(opts=<${typeof opts}>)`, { "event.action": "unauthorizedResponse" });
 }
 
 export const verifyWithJwks = Jwt.verifyWithJwks

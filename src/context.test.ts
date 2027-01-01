@@ -1,16 +1,20 @@
 import { Context } from './context'
 import { setCookie } from './helper/cookie'
+const logger = console;
 
 const makeResponseHeaderImmutable = (res: Response) => {
   Object.defineProperty(res, 'headers', {
     value: new Proxy(res.headers, {
       set(target, prop, value) {
+        logger.debug(`>>> Entering set(target=<${typeof target}>,prop=<${typeof prop}>,value=<${typeof value}>)`, { "event.action": "set" });
         if (prop === 'set') {
           throw new TypeError('Cannot modify headers: Headers are immutable')
         }
+        logger.debug(`<<< Exiting set(target=<${typeof target}>,prop=<${typeof prop}>,value=<${typeof value}>)`, { "event.action": "set" });
         return Reflect.set(target, prop, value)
       },
       get(target, prop, receiver) {
+        logger.debug(`>>> Entering get(target=<${typeof target}>,prop=<${typeof prop}>,receiver=<${typeof receiver}>)`, { "event.action": "get" });
         if (prop === 'set') {
           return function () {
             throw new TypeError('Cannot modify headers: Headers are immutable')
@@ -29,11 +33,14 @@ const makeResponseHeaderImmutable = (res: Response) => {
             }
           )
         }
+        logger.debug(`get(target=<${typeof target}>,prop=<${typeof prop}>,receiver=<${typeof receiver}>): value → <${typeof value}>`, { "event.action": "get" });
+        logger.debug(`<<< Exiting get(target=<${typeof target}>,prop=<${typeof prop}>,receiver=<${typeof receiver}>)`, { "event.action": "get" });
         return value
       },
     }),
     writable: false,
   })
+  logger.debug(`<<< Exiting makeResponseHeaderImmutable(res=<${typeof res}>)`, { "event.action": "makeResponseHeaderImmutable" });
   return res
 }
 

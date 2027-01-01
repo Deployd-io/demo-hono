@@ -1,4 +1,5 @@
 import { StreamingApi } from './stream'
+const logger = console;
 
 describe('StreamingApi', () => {
   it('write(string)', async () => {
@@ -64,7 +65,9 @@ describe('StreamingApi', () => {
 
     const erroringReadable = new ReadableStream({
       start(controller) {
+        logger.debug(`>>> Entering start(controller=<${typeof controller}>)`, { "event.action": "start" });
         controller.error(new Error('upstream error'))
+        logger.debug(`<<< Exiting start(controller=<${typeof controller}>)`, { "event.action": "start" });
       },
     })
 
@@ -115,9 +118,11 @@ describe('StreamingApi', () => {
     const { readable, writable } = new TransformStream()
     const api = new StreamingApi(writable, readable)
     const close = async () => {
+      logger.debug('>>> Entering close()', { "event.action": "close" });
       await api.close()
       await api.close()
     }
+    logger.debug('<<< Exiting close()', { "event.action": "close" });
     expect(close).not.toThrow()
   })
 

@@ -1,5 +1,6 @@
 /** @jsxImportSource ../ */
 import { renderToReadableStream, renderToString } from './server'
+const logger = console;
 
 describe('renderToString', () => {
   it('Should be able to render HTML element', () => {
@@ -44,6 +45,7 @@ describe('renderToReadableStream', () => {
       }
       str += textDecoder.decode(value)
     }
+    logger.debug(`<<< Exiting getStringFromStream(stream=<${typeof stream}>)`, { "event.action": "getStringFromStream" });
     return str
   }
 
@@ -101,7 +103,9 @@ describe('renderToReadableStream', () => {
 
   it('Should be able to render async component', async () => {
     const ChildAsyncComponent = async () => {
+      logger.debug('>>> Entering ChildAsyncComponent()', { "event.action": "ChildAsyncComponent" });
       await new Promise((resolve) => setTimeout(resolve, 10))
+      logger.debug('<<< Exiting ChildAsyncComponent()', { "event.action": "ChildAsyncComponent" });
       return <span>child async component</span>
     }
 

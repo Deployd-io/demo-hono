@@ -5,6 +5,7 @@ import { ErrorBoundary as ErrorBoundaryCommon, Suspense as SuspenseCommon } from
 // hono/jsx/jsx-runtime and hono/jsx/dom/jsx-runtime are tested in their respective settings
 import { use, useState } from '../hooks'
 import { ErrorBoundary as ErrorBoundaryDom, Suspense as SuspenseDom, render } from '.' // for dom
+const logger = console;
 
 runner('Common', SuspenseCommon, ErrorBoundaryCommon)
 runner('DOM', SuspenseDom, ErrorBoundaryDom)
@@ -14,6 +15,7 @@ function runner(
   Suspense: typeof SuspenseDom,
   ErrorBoundary: typeof ErrorBoundaryDom
 ) {
+  logger.debug(`>>> Entering runner(name=<${typeof name}>,Suspense=<${typeof Suspense}>,ErrorBoundary=<${typeof ErrorBoundary}>)`, { "event.action": "runner" });
   describe(name, () => {
     beforeAll(() => {
       global.requestAnimationFrame = (cb) => setTimeout(cb)
@@ -42,10 +44,14 @@ function runner(
         let resolve: (value: number) => void = () => {}
         const promise = new Promise<number>((_resolve) => (resolve = _resolve))
         const Content = () => {
+          logger.debug('>>> Entering Content()', { "event.action": "Content" });
           const num = use(promise)
+          logger.debug('<<< Exiting Content()', { "event.action": "Content" });
           return <p>{num}</p>
         }
         const Component = () => {
+          logger.debug('>>> Entering Component()', { "event.action": "Component" });
+          logger.debug('<<< Exiting Component()', { "event.action": "Component" });
           return (
             <Suspense fallback={<div>Loading...</div>}>
               <Content />
@@ -104,7 +110,9 @@ function runner(
         let resolve2: (value: number) => void = () => {}
         const promise2 = new Promise<number>((_resolve) => (resolve2 = _resolve))
         const Content2 = () => {
+          logger.debug('>>> Entering Content2()', { "event.action": "Content2" });
           const num = use(promise2)
+          logger.debug('<<< Exiting Content2()', { "event.action": "Content2" });
           return <p>{num}</p>
         }
         const Component = () => {
@@ -182,7 +190,9 @@ function runner(
           )
         }
         const App = () => {
+          logger.debug('>>> Entering App()', { "event.action": "App" });
           const [show, setShow] = useState(false)
+          logger.debug('<<< Exiting App()', { "event.action": "App" });
           return (
             <div>
               {show && <Component />}
@@ -204,9 +214,11 @@ function runner(
       it('Suspense at child counter', async () => {
         const promiseMap: Record<number, Promise<number>> = {}
         const Counter = () => {
+          logger.debug('>>> Entering Counter()', { "event.action": "Counter" });
           const [count, setCount] = useState(0)
           const promise = (promiseMap[count] ||= Promise.resolve(count))
           const value = use(promise)
+          logger.debug('<<< Exiting Counter()', { "event.action": "Counter" });
           return (
             <>
               <p>{value}</p>
@@ -328,3 +340,4 @@ function runner(
     })
   })
 }
+logger.debug(`<<< Exiting runner(name=<<redacted>>,Suspense=<<redacted>>,ErrorBoundary=<<redacted>>)`, { "event.action": "runner" });

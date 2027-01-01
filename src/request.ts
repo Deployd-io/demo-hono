@@ -16,6 +16,7 @@ import type { BodyData, ParseBodyOptions } from './utils/body'
 import type { CustomHeader, RequestHeader } from './utils/headers'
 import type { Simplify, UnionToIntersection } from './utils/types'
 import { getQueryParam, getQueryParams, tryDecodeURIComponent } from './utils/url'
+const logger = console;
 
 type Body = {
   json: any
@@ -71,9 +72,13 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
     path: string = '/',
     matchResult: Result<[unknown, RouterRoute]> = [[]]
   ) {
+    logger.debug(`>>> Entering constructor(request=<${typeof request}>,path=<${typeof path}>,matchResult=<${typeof matchResult}>)`, { "event.action": "constructor" });
     this.raw = request
     this.path = path
+    logger.debug(`constructor(request=<${typeof request}>,path=<${typeof path}>,matchResult=<${typeof matchResult}>): this.raw → <${typeof this.raw}>`, { "event.action": "constructor" });
     this.#matchResult = matchResult
+    logger.debug(`constructor(request=<${typeof request}>,path=<${typeof path}>,matchResult=<${typeof matchResult}>): this.path → <${typeof this.path}>`, { "event.action": "constructor" });
+    logger.debug(`<<< Exiting constructor(request=<${typeof request}>,path=<${typeof path}>,matchResult=<${typeof matchResult}>)`, { "event.action": "constructor" });
   }
 
   /**
@@ -97,16 +102,21 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   param(key: string): string | undefined
   param<P2 extends string = P>(): Simplify<UnionToIntersection<ParamKeyToRecord<ParamKeys<P2>>>>
   param(key?: string): unknown {
+    logger.debug(`>>> Entering param(key=<${typeof key}>)`, { "event.action": "param" });
+    logger.debug(`<<< Exiting param(key=<${typeof key}>)`, { "event.action": "param" });
     return key ? this.#getDecodedParam(key) : this.#getAllDecodedParams()
   }
 
   #getDecodedParam(key: string): string | undefined {
+    logger.debug(`>>> Entering getDecodedParam(key=<${typeof key}>)`, { "event.action": "getDecodedParam" });
     const paramKey = this.#matchResult[0][this.routeIndex]?.[1][key]
     const param = this.#getParamValue(paramKey)
+    logger.debug(`<<< Exiting getDecodedParam(key=<${typeof key}>)`, { "event.action": "getDecodedParam" });
     return param && tryDecodeURIComponent(param)
   }
 
   #getAllDecodedParams(): Record<string, string> {
+    logger.debug('>>> Entering getAllDecodedParams()', { "event.action": "getAllDecodedParams" });
     const decoded: Record<string, string> = {}
 
     const keys = Object.keys(this.#matchResult[0][this.routeIndex]?.[1] ?? {})
@@ -117,10 +127,14 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
       }
     }
 
+    logger.debug(`getAllDecodedParams(): keys → <${typeof keys}>`, { "event.action": "getAllDecodedParams" });
+    logger.debug('<<< Exiting getAllDecodedParams()', { "event.action": "getAllDecodedParams" });
     return decoded
   }
 
   #getParamValue(paramKey: any): string | undefined {
+    logger.debug(`>>> Entering getParamValue(paramKey=<${typeof paramKey}>)`, { "event.action": "getParamValue" });
+    logger.debug(`<<< Exiting getParamValue(paramKey=<${typeof paramKey}>)`, { "event.action": "getParamValue" });
     return this.#matchResult[1] ? this.#matchResult[1][paramKey as any] : paramKey
   }
 
@@ -145,6 +159,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   query(key: string): string | undefined
   query(): Record<string, string>
   query(key?: string) {
+    logger.debug(`>>> Entering query(key=<${typeof key}>)`, { "event.action": "query" });
+    logger.debug(`<<< Exiting query(key=<${typeof key}>)`, { "event.action": "query" });
     return getQueryParam(this.url, key)
   }
 
@@ -164,6 +180,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   queries(key: string): string[] | undefined
   queries(): Record<string, string[]>
   queries(key?: string) {
+    logger.debug(`>>> Entering queries(key=<${typeof key}>)`, { "event.action": "queries" });
+    logger.debug(`<<< Exiting queries(key=<${typeof key}>)`, { "event.action": "queries" });
     return getQueryParams(this.url, key)
   }
 
@@ -183,6 +201,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   header(name: string): string | undefined
   header(): Record<RequestHeader | (string & CustomHeader), string>
   header(name?: string) {
+    logger.debug(`>>> Entering header(name=<${typeof name}>)`, { "event.action": "header" });
     if (name) {
       return this.raw.headers.get(name) ?? undefined
     }
@@ -191,6 +210,7 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
     this.raw.headers.forEach((value, key) => {
       headerData[key] = value
     })
+    logger.debug(`<<< Exiting header(name=<${typeof name}>)`, { "event.action": "header" });
     return headerData
   }
 
@@ -211,14 +231,18 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
   ): Promise<T>
   async parseBody<T extends BodyData>(options?: Partial<ParseBodyOptions>): Promise<T>
   async parseBody(options?: Partial<ParseBodyOptions>) {
+    logger.debug(`>>> Entering parseBody(options=<${typeof options}>)`, { "event.action": "parseBody" });
+    logger.debug(`<<< Exiting parseBody(options=<${typeof options}>)`, { "event.action": "parseBody" });
     return parseBody(this, options)
   }
 
   #cachedBody = (key: keyof Body) => {
+    logger.debug(`>>> Entering cachedBody(key=<${typeof key}>)`, { "event.action": "cachedBody" });
     const { bodyCache, raw } = this
     const cachedBody = bodyCache[key]
 
     if (cachedBody) {
+      logger.debug(`<<< Exiting cachedBody(key=<${typeof key}>)`, { "event.action": "cachedBody" });
       return cachedBody
     }
 
@@ -247,6 +271,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    * ```
    */
   json<T = any>(): Promise<T> {
+    logger.debug('>>> Entering json()', { "event.action": "json" });
+    logger.debug('<<< Exiting json()', { "event.action": "json" });
     return this.#cachedBody('text').then((text: string) => JSON.parse(text))
   }
 
@@ -263,6 +289,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    * ```
    */
   text(): Promise<string> {
+    logger.debug('>>> Entering text()', { "event.action": "text" });
+    logger.debug('<<< Exiting text()', { "event.action": "text" });
     return this.#cachedBody('text')
   }
 
@@ -279,6 +307,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    * ```
    */
   arrayBuffer(): Promise<ArrayBuffer> {
+    logger.debug('>>> Entering arrayBuffer()', { "event.action": "arrayBuffer" });
+    logger.debug('<<< Exiting arrayBuffer()', { "event.action": "arrayBuffer" });
     return this.#cachedBody('arrayBuffer')
   }
 
@@ -295,6 +325,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    * ```
    */
   bytes(): Promise<Uint8Array> {
+    logger.debug('>>> Entering bytes()', { "event.action": "bytes" });
+    logger.debug('<<< Exiting bytes()', { "event.action": "bytes" });
     return this.#cachedBody('arrayBuffer').then((buffer: ArrayBuffer) => new Uint8Array(buffer))
   }
 
@@ -309,6 +341,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    * @see https://hono.dev/docs/api/request#blob
    */
   blob(): Promise<Blob> {
+    logger.debug('>>> Entering blob()', { "event.action": "blob" });
+    logger.debug('<<< Exiting blob()', { "event.action": "blob" });
     return this.#cachedBody('blob')
   }
 
@@ -323,6 +357,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    * @see https://hono.dev/docs/api/request#formdata
    */
   formData(): Promise<FormData> {
+    logger.debug('>>> Entering formData()', { "event.action": "formData" });
+    logger.debug('<<< Exiting formData()', { "event.action": "formData" });
     return this.#cachedBody('formData')
   }
 
@@ -333,7 +369,9 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    * @param data - The validated data to add.
    */
   addValidatedData(target: keyof ValidationTargets, data: {}) {
+    logger.debug(`>>> Entering addValidatedData(target=<${typeof target}>,data=<${typeof data}>)`, { "event.action": "addValidatedData" });
     ;(this.#validatedData ??= {})[target] = data
+    logger.debug(`<<< Exiting addValidatedData(target=<${typeof target}>,data=<${typeof data}>)`, { "event.action": "addValidatedData" });
   }
 
   /**
@@ -346,6 +384,8 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
    */
   valid<T extends keyof I & keyof ValidationTargets>(target: T): InputToDataByTarget<I, T>
   valid(target: keyof ValidationTargets) {
+    logger.debug(`>>> Entering valid(target=<${typeof target}>)`, { "event.action": "valid" });
+    logger.debug(`<<< Exiting valid(target=<${typeof target}>)`, { "event.action": "valid" });
     return this.#validatedData?.[target] as unknown
   }
 
@@ -470,11 +510,13 @@ export class HonoRequest<P extends string = '/', I extends Input['out'] = {}> {
  * ```
  */
 export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
+  logger.debug(`>>> Entering cloneRawRequest(req=<${typeof req}>)`, { "event.action": "cloneRawRequest" });
   if (!req.raw.bodyUsed) {
     return req.raw.clone()
   }
 
   const cacheKey = (Object.keys(req.bodyCache) as Array<keyof Body>)[0]
+  logger.debug(`cloneRawRequest(req=<${typeof req}>): cacheKey → <${typeof cacheKey}>`, { "event.action": "cloneRawRequest" });
   if (!cacheKey) {
     throw new HTTPException(500, {
       message:
@@ -485,6 +527,7 @@ export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
   const body = await req[cacheKey]()
   const headers = req.header()
   if (body instanceof FormData) {
+    logger.debug(`cloneRawRequest(req=<${typeof req}>): body → <${typeof body}>`, { "event.action": "cloneRawRequest" });
     // The FormData is re-serialized with a fresh multipart boundary, so the original
     // Content-Type header no longer matches. Let the Request constructor generate it.
     delete headers['content-type']
@@ -505,5 +548,6 @@ export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
     signal: req.raw.signal,
   }
 
+  logger.debug(`<<< Exiting cloneRawRequest(req=<${typeof req}>)`, { "event.action": "cloneRawRequest" });
   return new Request(req.url, requestInit)
 }

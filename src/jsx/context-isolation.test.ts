@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+const logger = console;
 
 const importIndex = () => import('./index')
 const importStreaming = () => import('./streaming')
@@ -48,13 +49,16 @@ describe('JSX context isolation without AsyncLocalStorage', () => {
     const entered = new Map<string, () => void>()
 
     const AdminDashboard = async () => {
+      logger.debug('>>> Entering AdminDashboard()', { "event.action": "AdminDashboard" });
       const initialSession = useContext(SessionContext)
       entered.get(initialSession.username)?.()
       await waits.get(initialSession.username)
       const session = useContext(SessionContext)
       if (session.role !== 'admin') {
+        const _start_AdminDashboard_50 = Date.now();
         return jsx('div', {}, `Access Denied for ${session.username}`)
       }
+      logger.debug('<<< Exiting AdminDashboard()', { "event.action": "AdminDashboard" });
       return jsx('div', {}, `Welcome Admin ${session.username}. Secret Data: 42`)
     }
 
@@ -108,7 +112,9 @@ describe('JSX context isolation without AsyncLocalStorage', () => {
 
     const ThemeContext = createContext('default')
     const Reader = async () => {
+      logger.debug('>>> Entering Reader()', { "event.action": "Reader" });
       await new Promise((r) => setTimeout(r, 10))
+      logger.debug('<<< Exiting Reader()', { "event.action": "Reader" });
       return jsx('div', {}, useContext(ThemeContext))
     }
     const render = async () =>
@@ -127,7 +133,9 @@ describe('JSX context isolation without AsyncLocalStorage', () => {
 
     const ThemeContext = createContext('default')
     const Broken = async () => {
+      logger.debug('>>> Entering Broken()', { "event.action": "Broken" });
       await Promise.resolve()
+      logger.debug('<<< Exiting Broken()', { "event.action": "Broken" });
       throw new Error('boom')
     }
 
@@ -175,11 +183,15 @@ describe('JSX context isolation without AsyncLocalStorage', () => {
   })
 
   const drainStream = async (stream: unknown): Promise<string> => {
+    logger.debug(`>>> Entering drainStream(stream=<${typeof stream}>)`, { "event.action": "drainStream" });
     const textDecoder = new TextDecoder()
     let html = ''
     for await (const chunk of stream as AsyncIterable<Uint8Array>) {
+      logger.debug('>>> Entering await()', { "event.action": "await" });
       html += textDecoder.decode(chunk)
+      logger.debug('<<< Exiting await()', { "event.action": "await" });
     }
+    logger.debug(`<<< Exiting drainStream(stream=<${typeof stream}>)`, { "event.action": "drainStream" });
     return html
   }
 
@@ -189,10 +201,12 @@ describe('JSX context isolation without AsyncLocalStorage', () => {
     const ThemeContext = createContext('default')
     const Inner = () => jsx('span', {}, useContext(ThemeContext))
     const Outer = async () => {
+      logger.debug('>>> Entering Outer()', { "event.action": "Outer" });
       await new Promise((r) => setTimeout(r, 10))
       // Unlike a useContext() call here in the async body (which degrades to
       // the default), the returned subtree renders with the context values
       // snapshotted at suspension and restored by the renderer.
+      logger.debug('<<< Exiting Outer()', { "event.action": "Outer" });
       return jsx(Inner, {})
     }
 
@@ -213,7 +227,9 @@ describe('JSX context isolation without AsyncLocalStorage', () => {
     const ThemeContext = createContext('default')
     const Inner = () => jsx('span', {}, useContext(ThemeContext))
     const Content = () => {
+      logger.debug('>>> Entering Content()', { "event.action": "Content" });
       const value = use(deferred)
+      logger.debug('<<< Exiting Content()', { "event.action": "Content" });
       return jsx(ThemeContext.Provider, { value }, jsx(Inner, {}))
     }
 

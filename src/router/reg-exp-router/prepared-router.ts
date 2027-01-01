@@ -3,6 +3,7 @@ import { METHOD_NAME_ALL } from '../../router'
 import type { HandlerData, Matcher, MatcherMap, StaticMap } from './matcher'
 import { match, emptyParam } from './matcher'
 import { RegExpRouter } from './router'
+const logger = console;
 
 type RelocateMap = Record<string, ([(number | string)[], ParamIndexMap] | [(number | string)[]])[]>
 
@@ -12,13 +13,17 @@ export class PreparedRegExpRouter<T> implements Router<T> {
   #relocateMap: RelocateMap
 
   constructor(matchers: MatcherMap<T>, relocateMap: RelocateMap) {
+    logger.debug(`>>> Entering constructor(matchers=<${typeof matchers}>,relocateMap=<${typeof relocateMap}>)`, { "event.action": "constructor" });
     this.#matchers = matchers
     this.#relocateMap = relocateMap
+    logger.debug(`<<< Exiting constructor(matchers=<${typeof matchers}>,relocateMap=<${typeof relocateMap}>)`, { "event.action": "constructor" });
   }
 
   #addWildcard(method: string, handlerData: [T, ParamIndexMap]) {
+    logger.debug(`>>> Entering addWildcard(method=${method},handlerData=<${typeof handlerData}>)`, { "event.action": "addWildcard", "logrite.method": method });
     const matcher = this.#matchers[method] as Matcher<T>
     matcher[1].forEach((list) => list && list.push(handlerData))
+    logger.debug(`<<< Exiting addWildcard(method=${method},handlerData=<${typeof handlerData}>)`, { "event.action": "addWildcard", "logrite.method": method });
     Object.values(matcher[2]).forEach((list) => (list[0] as [T, ParamIndexMap][]).push(handlerData))
   }
 
@@ -29,6 +34,7 @@ export class PreparedRegExpRouter<T> implements Router<T> {
     indexes: (number | string)[],
     map: ParamIndexMap | undefined
   ) {
+    logger.debug(`>>> Entering addPath(method=${method},path=<${typeof path}>,handler=<${typeof handler}>,indexes=<${typeof indexes}>,map=<${typeof map}>)`, { "event.action": "addPath", "logrite.method": method });
     const matcher = this.#matchers[method] as Matcher<T>
     if (!map) {
       // assumed to be a static route
@@ -40,11 +46,13 @@ export class PreparedRegExpRouter<T> implements Router<T> {
         } else {
           ;(matcher[2][index || path][0] as [T, ParamIndexMap][]).push([handler, map])
         }
+        logger.debug(`<<< Exiting addPath(method=${method},path=<${typeof path}>,handler=<${typeof handler}>,indexes=<${typeof indexes}>,map=<${typeof map}>)`, { "event.action": "addPath", "logrite.method": method });
       })
     }
   }
 
   add(method: string, path: string, handler: T) {
+    logger.debug(`>>> Entering add(method=${method},path=<${typeof path}>,handler=<${typeof handler}>)`, { "event.action": "add", "logrite.method": method });
     if (!this.#matchers[method]) {
       const all = this.#matchers[METHOD_NAME_ALL] as Matcher<T>
       const staticMap = {} as StaticMap<T>
@@ -86,6 +94,8 @@ export class PreparedRegExpRouter<T> implements Router<T> {
   }
 
   protected buildAllMatchers(): MatcherMap<T> {
+    logger.debug('>>> Entering buildAllMatchers()', { "event.action": "buildAllMatchers" });
+    logger.debug('<<< Exiting buildAllMatchers()', { "event.action": "buildAllMatchers" });
     return this.#matchers
   }
 
@@ -97,6 +107,8 @@ export const buildInitParams: (params: {
 }) => ConstructorParameters<typeof PreparedRegExpRouter> = ({ paths }) => {
   const RegExpRouterWithMatcherExport = class<T> extends RegExpRouter<T> {
     buildAndExportAllMatchers() {
+      logger.debug('>>> Entering buildAndExportAllMatchers()', { "event.action": "buildAndExportAllMatchers" });
+      logger.debug('<<< Exiting buildAndExportAllMatchers()', { "event.action": "buildAndExportAllMatchers" });
       return this.buildAllMatchers()
     }
   }

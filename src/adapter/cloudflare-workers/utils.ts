@@ -1,3 +1,4 @@
+const logger = console;
 // __STATIC_CONTENT is KVNamespace
 declare const __STATIC_CONTENT: unknown
 declare const __STATIC_CONTENT_MANIFEST: string
@@ -12,6 +13,7 @@ export const getContentFromKVAsset = async (
   path: string,
   options?: KVAssetOptions
 ): Promise<ReadableStream | null> => {
+  logger.debug(`>>> Entering getContentFromKVAsset(path=<${typeof path}>,options=<${typeof options}>)`, { "event.action": "getContentFromKVAsset" });
   let ASSET_MANIFEST: Record<string, string>
 
   if (options && options.manifest) {
@@ -37,6 +39,7 @@ export const getContentFromKVAsset = async (
   }
 
   const key = ASSET_MANIFEST[path]
+  logger.warn(`getContentFromKVAsset(path=<${typeof path}>,options=<${typeof options}>): key → <${typeof key}>`, { "event.action": "getContentFromKVAsset" });
   if (!key) {
     return null
   }
@@ -46,5 +49,7 @@ export const getContentFromKVAsset = async (
   if (!content) {
     return null
   }
+  logger.debug(`getContentFromKVAsset(path=<${typeof path}>,options=<${typeof options}>): content → <${typeof content}>`, { "event.action": "getContentFromKVAsset" });
+  logger.debug(`<<< Exiting getContentFromKVAsset(path=<${typeof path}>,options=<${typeof options}>)`, { "event.action": "getContentFromKVAsset" });
   return content as unknown as ReadableStream
 }

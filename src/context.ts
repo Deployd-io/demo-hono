@@ -14,6 +14,7 @@ import { HtmlEscapedCallbackPhase, resolveCallback } from './utils/html'
 import type { ContentfulStatusCode, RedirectStatusCode, StatusCode } from './utils/http-status'
 import type { BaseMime } from './utils/mime'
 import type { InvalidJSONValue, IsAny, JSONParsed, JSONValue } from './utils/types'
+const logger = console;
 
 type HeaderRecord =
   | Record<'Content-Type', BaseMime>
@@ -279,10 +280,12 @@ type ResponseOrInit<T extends StatusCode = StatusCode> = ResponseInit<T> | Respo
 export const TEXT_PLAIN = 'text/plain; charset=UTF-8'
 
 const setDefaultContentType = (contentType: string, headers?: HeaderRecord): HeaderRecord => {
+  logger.debug(`>>> Entering setDefaultContentType(contentType=${contentType},headers=<${typeof headers}>)`, { "event.action": "setDefaultContentType", "logrite.contentType": contentType });
   return {
     'Content-Type': contentType,
     ...headers,
   }
+  logger.debug(`<<< Exiting setDefaultContentType(contentType=${contentType},headers=<${typeof headers}>)`, { "event.action": "setDefaultContentType", "logrite.contentType": contentType });
 }
 
 const createResponseInstance = (
@@ -350,6 +353,7 @@ export class Context<
    * @param options - Optional configuration options for the context.
    */
   constructor(req: Request, options?: ContextOptions<E>) {
+    logger.debug(`>>> Entering constructor(req=<${typeof req}>,options=<${typeof options}>)`, { "event.action": "constructor" });
     this.#rawRequest = req
     if (options) {
       this.#executionCtx = options.executionCtx
@@ -357,6 +361,7 @@ export class Context<
       this.#notFoundHandler = options.notFoundHandler
       this.#path = options.path
       this.#matchResult = options.matchResult
+      logger.debug(`<<< Exiting constructor(req=<${typeof req}>,options=<${typeof options}>)`, { "event.action": "constructor" });
     }
   }
 
@@ -493,6 +498,7 @@ export class Context<
    * ```
    */
   setRenderer = (renderer: Renderer): void => {
+    logger.debug(`>>> Entering setRenderer(renderer=<${typeof renderer}>)`, { "event.action": "setRenderer" });
     this.#renderer = renderer
   }
 
@@ -517,6 +523,7 @@ export class Context<
    * ```
    */
   header: SetHeaders = (name, value, options): void => {
+    logger.debug(`>>> Entering header(name=<${typeof name}>,value=<${typeof value}>,options=<${typeof options}>)`, { "event.action": "header" });
     if (this.finalized) {
       this.#res = createResponseInstance((this.#res as Response).body, this.#res)
     }
@@ -528,10 +535,13 @@ export class Context<
     } else {
       headers.set(name, value)
     }
+    logger.debug(`<<< Exiting header(name=<${typeof name}>,value=<${typeof value}>,options=<${typeof options}>)`, { "event.action": "header" });
   }
 
   status = (status: StatusCode): void => {
+    logger.debug(`>>> Entering status(status=<${typeof status}>)`, { "event.action": "status" });
     this.#status = status
+    logger.debug(`<<< Exiting status(status=<${typeof status}>)`, { "event.action": "status" });
   }
 
   /**
@@ -555,6 +565,7 @@ export class Context<
         }
       : E
   > = (key: string, value: unknown) => {
+    logger.debug(`>>> Entering set(key=<${typeof key}>,value=<${typeof value}>)`, { "event.action": "set" });
     this.#var ??= new Map()
     this.#var.set(key, value)
   }
@@ -580,6 +591,7 @@ export class Context<
         }
       : E
   > = (key: string) => {
+    logger.debug(`>>> Entering get(key=<${typeof key}>)`, { "event.action": "get" });
     return this.#var ? this.#var.get(key) : undefined
   }
 

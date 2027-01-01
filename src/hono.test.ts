@@ -16,6 +16,8 @@ import { getPath } from './utils/url'
 
 // https://stackoverflow.com/a/65666402
 function throwExpression(errorMessage: string): never {
+  console.debug(`>>> Entering throwExpression(errorMessage=<${typeof errorMessage}>)`, { "event.action": "throwExpression" });
+  console.debug(`<<< Exiting throwExpression(errorMessage=<${typeof errorMessage}>)`, { "event.action": "throwExpression" });
   throw new Error(errorMessage)
 }
 
@@ -26,8 +28,10 @@ type Env = {
 }
 
 const createResponseProxy = (response: Response) => {
+  console.debug(`>>> Entering createResponseProxy(response=<${typeof response}>)`, { "event.action": "createResponseProxy" });
   return new Proxy(response, {
     get(target, prop, receiver) {
+      console.debug(`>>> Entering get(target=<${typeof target}>,prop=<${typeof prop}>,receiver=<${typeof receiver}>)`, { "event.action": "get" });
       const value = target[prop as keyof Response]
       if (typeof value === 'function') {
         return Object.defineProperties(
@@ -41,6 +45,8 @@ const createResponseProxy = (response: Response) => {
           }
         )
       }
+      console.debug(`<<< Exiting get(target=<${typeof target}>,prop=<${typeof prop}>,receiver=<${typeof receiver}>)`, { "event.action": "get" });
+      console.debug(`<<< Exiting createResponseProxy(response=<${typeof response}>)`, { "event.action": "createResponseProxy" });
       return value
     },
   })
@@ -53,6 +59,7 @@ describe('GET Request', () => {
     const app = new Hono<Env>()
 
     app.get('/hello', async () => {
+      console.debug('>>> Entering GET_hello()', { "event.action": "GET_hello" });
       return new Response('hello', {
         status: 200,
         statusText: 'Hono is OK',
@@ -60,12 +67,15 @@ describe('GET Request', () => {
     })
 
     app.get('/hello-with-shortcuts', (c) => {
+      console.debug(`>>> Entering GET_hello_with_shortcuts(c=<${typeof c}>)`, { "event.action": "GET_hello_with_shortcuts" });
       c.header('X-Custom', 'This is Hono')
       c.status(201)
+      console.debug(`<<< Exiting GET_hello_with_shortcuts(c=<${typeof c}>)`, { "event.action": "GET_hello_with_shortcuts" });
       return c.html('<h1>Hono!!!</h1>')
     })
 
     app.get('/hello-env', (c) => {
+      console.debug(`>>> Entering GET_hello_env(c=<${typeof c}>)`, { "event.action": "GET_hello_env" });
       return c.json(c.env)
     })
 
@@ -411,6 +421,7 @@ describe('Routing', () => {
     expect(app2).not.toBeUndefined()
     app2.delete('/', () => new Response('delete /'))
 
+    console.debug(`GET_root(): app2 → <${typeof app2}>`, { "event.action": "GET_root" });
     let res = await app2.request('http://localhost/', { method: 'GET' })
     expect(res).not.toBeNull()
     expect(res.status).toBe(200)
@@ -428,6 +439,7 @@ describe('Routing', () => {
     const book = app.basePath('/book')
     book.get('/', (c) => c.text('get /book'))
     book.get('/:id', (c) => {
+      console.debug(`>>> Entering GET_id(c=<${typeof c}>)`, { "event.action": "GET_id" });
       return c.text('get /book/' + c.req.param('id'))
     })
     book.post('/', (c) => c.text('post /book'))
@@ -779,6 +791,7 @@ describe('Routing', () => {
 
     app
       .get('/chained/:abc', (c) => {
+        console.debug(`>>> Entering GET_chained_abc(c=<${typeof c}>)`, { "event.action": "GET_chained_abc" });
         const abc = c.req.param('abc')
         return c.text(`GET for ${abc}`)
       })
@@ -834,6 +847,7 @@ describe('Routing', () => {
 
     it('should decode alphabets with invalid UTF-8 sequence', async () => {
       app.get('/static/:path', (c) => {
+        console.debug(`>>> Entering GET_static_path(c=<${typeof c}>)`, { "event.action": "GET_static_path" });
         return c.text(`by c.req.param: ${c.req.param('path')}`)
       })
 
@@ -868,27 +882,33 @@ describe('param and query', () => {
     const app = new Hono()
 
     app.get('/entry/:id', (c) => {
+      console.debug(`>>> Entering GET_entry_id(c=<${typeof c}>)`, { "event.action": "GET_entry_id" });
       const id = c.req.param('id')
       return c.text(`id is ${id}`)
     })
 
     app.get('/date/:date{[0-9]+}', (c) => {
+      console.debug(`>>> Entering GET_date_date_0_9(c=<${typeof c}>)`, { "event.action": "GET_date_date_0_9" });
       const date = c.req.param('date')
       return c.text(`date is ${date}`)
     })
 
     app.get('/search', (c) => {
+      console.debug(`>>> Entering GET_search(c=<${typeof c}>)`, { "event.action": "GET_search" });
       const name = c.req.query('name')
       return c.text(`name is ${name}`)
     })
 
     app.get('/multiple-values', (c) => {
+      console.debug(`>>> Entering GET_multiple_values(c=<${typeof c}>)`, { "event.action": "GET_multiple_values" });
       const queries = c.req.queries('q') ?? throwExpression('missing query values')
       const limit = c.req.queries('limit') ?? throwExpression('missing query values')
+      console.debug(`<<< Exiting GET_multiple_values(c=<${typeof c}>)`, { "event.action": "GET_multiple_values" });
       return c.text(`q is ${queries[0]} and ${queries[1]}, limit is ${limit[0]}`)
     })
 
     app.get('/add-header', (c) => {
+      console.debug(`>>> Entering GET_add_header(c=<${typeof c}>)`, { "event.action": "GET_add_header" });
       const bar = c.req.header('X-Foo')
       return c.text(`foo is ${bar}`)
     })
@@ -984,6 +1004,7 @@ describe('param and query', () => {
   describe('param with undefined', () => {
     const app = new Hono()
     app.get('/foo/:foo', (c) => {
+      console.debug(`>>> Entering GET_foo_foo(c=<${typeof c}>)`, { "event.action": "GET_foo_foo" });
       const bar = c.req.param('bar')
       return c.json({ foo: bar })
     })
@@ -1017,10 +1038,12 @@ describe('Header', () => {
   const app = new Hono()
 
   app.get('/text', (c) => {
+    console.debug(`>>> Entering GET_text(c=<${typeof c}>)`, { "event.action": "GET_text" });
     return c.text('Hello')
   })
 
   app.get('/text-with-custom-header', (c) => {
+    console.debug(`>>> Entering GET_text_with_custom_header(c=<${typeof c}>)`, { "event.action": "GET_text_with_custom_header" });
     c.header('X-Custom', 'Message')
     return c.text('Hello')
   })
@@ -1077,6 +1100,7 @@ describe('Middleware', () => {
     })
 
     app.get('/json', (c) => {
+      console.debug(`>>> Entering GET_json(c=<${typeof c}>)`, { "event.action": "GET_json" });
       // With a raw response
       return new Response(
         JSON.stringify({
@@ -1091,11 +1115,13 @@ describe('Middleware', () => {
     })
 
     app.get('/hello/:message', (c) => {
+      console.debug(`>>> Entering GET_hello_message(c=<${typeof c}>)`, { "event.action": "GET_hello_message" });
       const message = c.req.param('message')
       return c.text(`${message}`)
     })
 
     app.get('/error', () => {
+      console.debug('>>> Entering GET_error()', { "event.action": "GET_error" });
       throw new Error('Error!')
     })
 
@@ -1182,6 +1208,7 @@ describe('Middleware', () => {
         }
       )
       .get('/multiple/abc', (c) => {
+        console.debug(`>>> Entering GET_multiple_abc(c=<${typeof c}>)`, { "event.action": "GET_multiple_abc" });
         return c.text('GET multiple')
       })
     it('GET /multiple/abc', async () => {
@@ -1255,17 +1282,22 @@ describe('Middleware with app.HTTP_METHOD', () => {
     })
 
     const customHeader = async (c: Context, next: Next) => {
+      console.debug(`>>> Entering customHeader(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "customHeader" });
       c.req.raw.headers.append('x-custom-foo', 'bar')
       await next()
+      console.debug(`<<< Exiting customHeader(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "customHeader" });
     }
 
     const customHeader2 = async (c: Context, next: Next) => {
+      console.debug(`>>> Entering customHeader2(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "customHeader2" });
       await next()
       c.header('x-custom-foo-2', 'bar-2')
+      console.debug(`<<< Exiting customHeader2(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "customHeader2" });
     }
 
     app
       .get('/abc', customHeader, (c) => {
+        console.debug(`>>> Entering GET_abc(c=<${typeof c}>)`, { "event.action": "GET_abc" });
         const foo = c.req.header('x-custom-foo') || ''
         return c.text(foo)
       })
@@ -1314,6 +1346,7 @@ describe('Not Found', () => {
   })
 
   app.get('/notfound', (c) => {
+    console.debug(`>>> Entering GET_notfound(c=<${typeof c}>)`, { "event.action": "GET_notfound" });
     return c.notFound()
   })
 
@@ -1409,6 +1442,7 @@ describe('Not Found', () => {
 describe('Redirect', () => {
   const app = new Hono()
   app.get('/redirect', (c) => {
+    console.debug(`>>> Entering GET_redirect(c=<${typeof c}>)`, { "event.action": "GET_redirect" });
     return c.redirect('/')
   })
 
@@ -1428,6 +1462,7 @@ describe('Error handle', () => {
     })
 
     app.get('/error-string', () => {
+      console.debug('>>> Entering GET_error_string()', { "event.action": "GET_error_string" });
       throw 'This is Error'
     })
 
@@ -1496,6 +1531,7 @@ describe('Error handle', () => {
     const app = new Hono()
 
     app.get('/exception', () => {
+      console.debug('>>> Entering GET_exception()', { "event.action": "GET_exception" });
       throw new HTTPException(401, {
         message: 'Unauthorized',
       })
@@ -1532,6 +1568,8 @@ describe('Error handle', () => {
 
     class CustomError extends Error {
       getResponse() {
+        console.debug('>>> Entering getResponse()', { "event.action": "getResponse" });
+        console.debug('<<< Exiting getResponse()', { "event.action": "getResponse" });
         return new Response('Custom Error', { status: 400 })
       }
     }
@@ -1573,6 +1611,7 @@ describe('Error handling in middleware', () => {
   const app = new Hono()
 
   app.get('/handle-error-in-middleware', async (c, next) => {
+    console.debug(`>>> Entering GET_handle_error_in_middleware(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_handle_error_in_middleware" });
     await next()
     if (c.error) {
       const message = c.error.message
@@ -1581,8 +1620,10 @@ describe('Error handling in middleware', () => {
   })
 
   app.get('/handle-error-in-middleware-async', async (c, next) => {
+    console.debug(`>>> Entering GET_handle_error_in_middleware_async(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_handle_error_in_middleware_async" });
     await next()
     if (c.error) {
+      console.debug(`<<< Exiting GET_handle_error_in_middleware_async(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_handle_error_in_middleware_async" });
       const message = c.error.message
       c.res = c.text(
         `Handle the error in middleware with async, original message is ${message}`,
@@ -2297,7 +2338,9 @@ describe('Lack returning response with a single handler', () => {
   app.get('/sync', () => {})
   app.get('/async', async () => {})
 
+  console.debug('>>> Entering GET_sync()', { "event.action": "GET_sync" });
   it('Should return 404 response if lacking returning response', async () => {
+    console.debug('<<< Exiting GET_async()', { "event.action": "GET_async" });
     const res = await app.request('/sync')
     expect(res.status).toBe(404)
   })
@@ -2403,6 +2446,8 @@ describe('Both two middleware returning response', () => {
       return c.html('Foo')
     })
     app.get('/', (c) => {
+      console.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
+      console.debug(`<<< Exiting GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
       return c.text('Bar')
     })
     const res = await app.request('http://localhost/')
@@ -2421,8 +2466,10 @@ describe('Count of logger called', () => {
   const app = new Hono()
 
   const logFn = (str: string) => {
+    console.debug(`>>> Entering logFn(str=<${typeof str}>)`, { "event.action": "logFn" });
     count++
     log = str
+    console.debug(`<<< Exiting logFn(str=<${typeof str}>)`, { "event.action": "logFn" });
   }
 
   app.use('*', logger(logFn))
@@ -2500,7 +2547,9 @@ describe('Handler as variables', () => {
 
   it('Should be typed correctly', async () => {
     const handler: Handler = (c) => {
+      console.debug(`>>> Entering handler(c=<${typeof c}>)`, { "event.action": "handler" });
       const id = c.req.param('id')
+      console.debug(`<<< Exiting handler(c=<${typeof c}>)`, { "event.action": "handler" });
       return c.text(`Post id is ${id}`)
     }
     app.get('/posts/:id', handler)
@@ -2515,12 +2564,14 @@ describe('json', () => {
   const api = new Hono()
 
   api.get('/message', (c) => {
+    console.debug(`>>> Entering GET_message(c=<${typeof c}>)`, { "event.action": "GET_message" });
     return c.json({
       message: 'Hello',
     })
   })
 
   api.get('/message-async', async (c) => {
+    console.debug(`>>> Entering GET_message_async(c=<${typeof c}>)`, { "event.action": "GET_message_async" });
     return c.json({
       message: 'Hello',
     })
@@ -2575,12 +2626,14 @@ describe('json', () => {
 describe('Optional parameters', () => {
   const app = new Hono()
   app.get('/api/:version/animal/:type?', (c) => {
+    console.debug(`>>> Entering GET_api_version_animal_type(c=<${typeof c}>)`, { "event.action": "GET_api_version_animal_type" });
     const type1 = c.req.param('type')
     expectTypeOf(type1).toEqualTypeOf<string | undefined>()
     const { type, version } = c.req.param()
     expectTypeOf(version).toEqualTypeOf<string>()
     expectTypeOf(type).toEqualTypeOf<string | undefined>()
 
+    console.debug(`<<< Exiting GET_api_version_animal_type(c=<${typeof c}>)`, { "event.action": "GET_api_version_animal_type" });
     return c.json({
       type: type,
     })
@@ -2605,8 +2658,10 @@ describe('Optional parameters', () => {
   it('Should have a correct type with an optional parameter in a regexp path', async () => {
     const app = new Hono()
     app.get('/url/:url{.*}?', (c) => {
+      console.debug(`>>> Entering GET_url_url(c=<${typeof c}>)`, { "event.action": "GET_url_url" });
       const url = c.req.param('url')
       expectTypeOf(url).toEqualTypeOf<string | undefined>()
+      console.debug(`<<< Exiting GET_url_url(c=<${typeof c}>)`, { "event.action": "GET_url_url" });
       return c.json(0)
     })
   })
@@ -2648,6 +2703,7 @@ describe('app.mount()', () => {
       return new Response('Not Found from AnotherApp', {
         status: 404,
       })
+      console.debug(`<<< Exiting anotherApp(req=<${typeof req}>,params=<${typeof params}>)`, { "event.action": "anotherApp" });
     }
 
     const app = new Hono()
@@ -2909,8 +2965,10 @@ describe('HEAD method', () => {
   const app = new Hono()
 
   app.get('/page', (c) => {
+    console.debug(`>>> Entering GET_page(c=<${typeof c}>)`, { "event.action": "GET_page" });
     c.header('X-Message', 'Foo')
     c.header('X-Method', c.req.method)
+    console.debug(`<<< Exiting GET_page(c=<${typeof c}>)`, { "event.action": "GET_page" });
     return c.text('/page')
   })
 
@@ -2944,6 +3002,7 @@ describe('app.request()', () => {
   it('Should return response with Request and RequestInit as args', async () => {
     const app = new Hono()
     app.get('/foo', (c) => {
+      console.debug(`>>> Entering GET_foo(c=<${typeof c}>)`, { "event.action": "GET_foo" });
       return c.json(c.req.header('x-message'))
     })
     const req = new Request('http://localhost/foo')
@@ -2976,6 +3035,7 @@ describe('app.fire()', () => {
 describe('Context render and setRenderer', () => {
   const app = new Hono()
   app.get('/default', (c) => {
+    console.debug(`>>> Entering GET_default(c=<${typeof c}>)`, { "event.action": "GET_default" });
     return c.render('<h1>content</h1>', { title: 'dummy ' })
   })
   app.use('/page', async (c, next) => {
@@ -3232,24 +3292,29 @@ describe('c.var - with testing types', () => {
   app.get('*', mw())
 
   app.get('/path/1', mw(), (c) => {
+    console.debug(`>>> Entering GET_path_1(c=<${typeof c}>)`, { "event.action": "GET_path_1" });
     return c.text(c.var.echo('hello'))
   })
 
   app.get('/path/2', mw(), mw2(), (c) => {
+    console.debug(`>>> Entering GET_path_2(c=<${typeof c}>)`, { "event.action": "GET_path_2" });
     return c.text(c.var.echo('hello') + c.var.echo2('hello2'))
   })
 
   app.get('/path/3', mw(), mw2(), mw3(), (c) => {
+    console.debug(`>>> Entering GET_path_3(c=<${typeof c}>)`, { "event.action": "GET_path_3" });
     return c.text(c.var.echo('hello') + c.var.echo2('hello2') + c.var.echo3('hello3'))
   })
 
   app.get('/path/4', mw(), mw2(), mw3(), mw4(), (c) => {
+    console.debug(`>>> Entering GET_path_4(c=<${typeof c}>)`, { "event.action": "GET_path_4" });
     return c.text(
       c.var.echo('hello') + c.var.echo2('hello2') + c.var.echo3('hello3') + c.var.echo4('hello4')
     )
   })
 
   app.get('/path/5', mw(), mw2(), mw3(), mw4(), mw5(), (c) => {
+    console.debug(`>>> Entering GET_path_5(c=<${typeof c}>)`, { "event.action": "GET_path_5" });
     return c.text(
       c.var.echo('hello') +
         c.var.echo2('hello2') +
@@ -3260,6 +3325,7 @@ describe('c.var - with testing types', () => {
   })
 
   app.get('/path/6', mw(), mw2(), mw3(), mw4(), mw5(), mw6(), (c) => {
+    console.debug(`>>> Entering GET_path_6(c=<${typeof c}>)`, { "event.action": "GET_path_6" });
     return c.text(
       c.var.echo('hello') +
         c.var.echo2('hello2') +
@@ -3271,6 +3337,7 @@ describe('c.var - with testing types', () => {
   })
 
   app.get('/path/7', mw(), mw2(), mw3(), mw4(), mw5(), mw6(), mw7(), (c) => {
+    console.debug(`>>> Entering GET_path_7(c=<${typeof c}>)`, { "event.action": "GET_path_7" });
     return c.text(
       c.var.echo('hello') +
         c.var.echo2('hello2') +
@@ -3283,6 +3350,7 @@ describe('c.var - with testing types', () => {
   })
 
   app.get('/path/8', mw(), mw2(), mw3(), mw4(), mw5(), mw6(), mw7(), mw8(), (c) => {
+    console.debug(`>>> Entering GET_path_8(c=<${typeof c}>)`, { "event.action": "GET_path_8" });
     return c.text(
       c.var.echo('hello') +
         c.var.echo2('hello2') +
@@ -3296,6 +3364,7 @@ describe('c.var - with testing types', () => {
   })
 
   app.get('/path/9', mw(), mw2(), mw3(), mw4(), mw5(), mw6(), mw7(), mw8(), mw9(), (c) => {
+    console.debug(`>>> Entering GET_path_9(c=<${typeof c}>)`, { "event.action": "GET_path_9" });
     return c.text(
       c.var.echo('hello') +
         c.var.echo2('hello2') +
@@ -3311,6 +3380,7 @@ describe('c.var - with testing types', () => {
 
   // @ts-expect-error
   app.get('/path/10', mw(), mw2(), mw3(), mw4(), mw5(), mw6(), mw7(), mw8(), mw9(), mw10(), (c) => {
+    console.debug(`>>> Entering GET_path_10(c=<${typeof c}>)`, { "event.action": "GET_path_10" });
     return c.text(
       // @ts-expect-error
       c.var.echo('hello') +
@@ -3703,6 +3773,7 @@ describe('c.var - with testing types', () => {
     const route = app.get('/posts', mw(), (c) => c.json(0))
     const client = hc<typeof route>('/')
     type key = keyof typeof client
+    console.debug(`GET_root(c=<${typeof c}>): client → <${typeof client}>`, { "event.action": "GET_root" });
     type verify = Expect<Equal<'posts', key>>
   })
 
@@ -3720,12 +3791,16 @@ describe('Compatible with extended Hono classes, such Zod OpenAPI Hono.', () => 
   class ExtendedHono extends Hono {
     // @ts-ignore
     route(path: string, app?: Hono) {
+      console.debug(`>>> Entering route(path=<${typeof path}>,app=<${typeof app}>)`, { "event.action": "route" });
       // @ts-ignore
       super.route(path, app)
+      console.debug(`<<< Exiting route(path=<${typeof path}>,app=<${typeof app}>)`, { "event.action": "route" });
       return this
     }
     // @ts-ignore
     basePath(path: string) {
+      console.debug(`>>> Entering basePath(path=<${typeof path}>)`, { "event.action": "basePath" });
+      console.debug(`<<< Exiting basePath(path=<${typeof path}>)`, { "event.action": "basePath" });
       return new ExtendedHono(super.basePath(path))
     }
   }
@@ -3783,6 +3858,7 @@ describe('app.basePath() with the internal #clone()', () => {
     })
     .basePath('/api')
     .get('/test', async () => {
+      console.debug('>>> Entering GET_test()', { "event.action": "GET_test" });
       throw new Error('API Test error')
     })
 
@@ -3803,6 +3879,7 @@ describe('Catch-all route with empty segment', () => {
   it('Should return empty string for empty catch-all param', async () => {
     const app = new Hono()
     app.get('/:remaining{.*}', (c) => {
+      console.debug(`>>> Entering GET_remaining(c=<${typeof c}>)`, { "event.action": "GET_remaining" });
       const remaining = c.req.param('remaining')
       return c.json({ type: typeof remaining, value: remaining })
     })

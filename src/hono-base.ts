@@ -27,8 +27,11 @@ import type {
 } from './types'
 import { COMPOSED_HANDLER } from './utils/constants'
 import { getPath, getPathNoStrict, mergePath } from './utils/url'
+const logger = console;
 
 const notFoundHandler: NotFoundHandler = (c) => {
+  logger.debug(`>>> Entering notFoundHandler(c=<${typeof c}>)`, { "event.action": "notFoundHandler" });
+  logger.debug(`<<< Exiting notFoundHandler(c=<${typeof c}>)`, { "event.action": "notFoundHandler" });
   return c.text('404 Not Found', 404)
 }
 
@@ -125,6 +128,7 @@ class Hono<
   routes: RouterRoute[] = []
 
   constructor(options: HonoOptions<E> = {}) {
+    logger.debug(`>>> Entering constructor(options=<${typeof options}>)`, { "event.action": "constructor" });
     // Implementation of app.get(...handlers[]) or app.get(path, ...handlers[])
     const allMethods = [...METHODS, METHOD_NAME_ALL_LOWERCASE]
     allMethods.forEach((method) => {
@@ -171,9 +175,11 @@ class Hono<
     const { strict, ...optionsWithoutStrict } = options
     Object.assign(this, optionsWithoutStrict)
     this.getPath = (strict ?? true) ? (options.getPath ?? getPath) : getPathNoStrict
+    logger.debug(`<<< Exiting constructor(options=<${typeof options}>)`, { "event.action": "constructor" });
   }
 
   #clone(): Hono<E, S, BasePath, CurrentPath> {
+    logger.debug('>>> Entering clone()', { "event.action": "clone" });
     const clone = new Hono<E, S, BasePath, CurrentPath>({
       router: this.router,
       getPath: this.getPath,
@@ -181,6 +187,7 @@ class Hono<
     clone.errorHandler = this.errorHandler
     clone.#notFoundHandler = this.#notFoundHandler
     clone.routes = this.routes
+    logger.debug('<<< Exiting clone()', { "event.action": "clone" });
     return clone
   }
 
@@ -248,8 +255,10 @@ class Hono<
   basePath<SubPath extends string>(
     path: SubPath
   ): Hono<E, S, MergePath<BasePath, SubPath>, MergePath<BasePath, SubPath>> {
+    logger.debug(`>>> Entering basePath(path=<${typeof path}>)`, { "event.action": "basePath" });
     const subApp = this.#clone()
     subApp._basePath = mergePath(this._basePath, path)
+    logger.debug(`basePath(path=<${typeof path}>): subApp → <${typeof subApp}>`, { "event.action": "basePath" });
     return subApp
   }
 
@@ -270,7 +279,10 @@ class Hono<
    * ```
    */
   onError = (handler: ErrorHandler<E>): Hono<E, S, BasePath, CurrentPath> => {
+    logger.debug(`>>> Entering onError(handler=<${typeof handler}>)`, { "event.action": "onError" });
     this.errorHandler = handler
+    logger.debug(`onError(handler=<${typeof handler}>): this.errorHandler → <${typeof this.errorHandler}>`, { "event.action": "onError" });
+    logger.debug(`<<< Exiting onError(handler=<${typeof handler}>)`, { "event.action": "onError" });
     return this
   }
 
@@ -290,6 +302,7 @@ class Hono<
    * ```
    */
   notFound = (handler: NotFoundHandler<E>): Hono<E, S, BasePath, CurrentPath> => {
+    logger.debug(`>>> Entering notFound(handler=<${typeof handler}>)`, { "event.action": "notFound" });
     this.#notFoundHandler = handler
     return this
   }
@@ -371,19 +384,23 @@ class Hono<
     })()
 
     const handler: MiddlewareHandler = async (c, next) => {
+      logger.debug(`>>> Entering handler(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "handler" });
       const res = await applicationHandler(replaceRequest(c.req.raw), ...getOptions(c))
 
       if (res) {
+        logger.debug(`<<< Exiting handler(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "handler" });
         return res
       }
 
       await next()
     }
     this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)
+    logger.debug(`<<< Exiting mount(path=<${typeof path}>,applicationHandler=<${typeof applicationHandler}>,options=<${typeof options}>)`, { "event.action": "mount" });
     return this
   }
 
   #addRoute(method: string, path: string, handler: H, baseRoutePath?: string): void {
+    logger.debug(`>>> Entering addRoute(method=${method},path=<${typeof path}>,handler=<${typeof handler}>,baseRoutePath=<${typeof baseRoutePath}>)`, { "event.action": "addRoute", "logrite.method": method });
     method = method.toUpperCase()
     path = mergePath(this._basePath, path)
     const r: RouterRoute = {
@@ -394,13 +411,16 @@ class Hono<
       handler,
     }
     this.router.add(method, path, [handler, r])
+    logger.debug(`<<< Exiting addRoute(method=${method},path=<${typeof path}>,handler=<${typeof handler}>,baseRoutePath=<${typeof baseRoutePath}>)`, { "event.action": "addRoute", "logrite.method": method });
     this.routes.push(r)
   }
 
   #handleError(err: unknown, c: Context<E>): Response | Promise<Response> {
+    logger.debug(`>>> Entering handleError(err=<${err instanceof Error ? err.name : typeof err}>,c=<${typeof c}>)`, { "event.action": "handleError" });
     if (err instanceof Error) {
       return this.errorHandler(err, c)
     }
+    logger.debug(`<<< Exiting handleError(err=<${err instanceof Error ? err.name : typeof err}>,c=<${typeof c}>)`, { "event.action": "handleError" });
     throw err
   }
 
@@ -410,6 +430,7 @@ class Hono<
     env: E['Bindings'],
     method: string
   ): Response | Promise<Response> {
+    logger.debug(`>>> Entering dispatch(request=<${typeof request}>,executionCtx=<${typeof executionCtx}>,env=<${typeof env}>,method=${method})`, { "event.action": "dispatch", "logrite.method": method });
     // Handle HEAD method
     if (method === 'HEAD') {
       return (async () =>
@@ -435,6 +456,7 @@ class Hono<
           c.res = await this.#notFoundHandler(c)
         })
       } catch (err) {
+        logger.error(`Exception in dispatch(request=<${typeof request}>,executionCtx=<${typeof executionCtx}>,env=<${typeof env}>,method=$<{method}>): <${err instanceof Error ? err.name : typeof err}>`, err instanceof Error ? err.name : typeof err, { "event.action": "dispatch", "event.category": "process", "logrite.method": method });
         return this.#handleError(err, c)
       }
 
@@ -450,6 +472,7 @@ class Hono<
 
     const composed = compose(matchResult[0], this.errorHandler, this.#notFoundHandler)
 
+    logger.debug(`<<< Exiting dispatch(request=<${typeof request}>,executionCtx=<${typeof executionCtx}>,env=<${typeof env}>,method=${method})`, { "event.action": "dispatch", "logrite.method": method });
     return (async () => {
       try {
         const context = await composed(c)
@@ -482,6 +505,8 @@ class Hono<
     env?: E['Bindings'] | {},
     executionCtx?: ExecutionContext
   ) => Response | Promise<Response> = (request, ...rest) => {
+    logger.debug(`>>> Entering fetch(request=<${typeof request}>,rest=<${typeof rest}>)`, { "event.action": "fetch" });
+    logger.debug(`<<< Exiting fetch(request=<${typeof request}>,rest=<${typeof rest}>)`, { "event.action": "fetch" });
     return this.#dispatch(request, rest[1], rest[0], request.method)
   }
 
@@ -503,10 +528,13 @@ class Hono<
     Env?: E['Bindings'] | {},
     executionCtx?: ExecutionContext
   ): Response | Promise<Response> => {
+    logger.debug(`>>> Entering request(input=<${typeof input}>,requestInit=<${typeof requestInit}>,Env=<${typeof Env}>,executionCtx=<${typeof executionCtx}>)`, { "event.action": "request" });
     if (input instanceof Request) {
       return this.fetch(requestInit ? new Request(input, requestInit) : input, Env, executionCtx)
     }
+	logger.info(`request(input=<${typeof input}>, requestInit=<${typeof requestInit}>, Env=<${typeof Env}>, executionCtx=<${typeof executionCtx}>): API call sent`, { "event.action": "request", "event.category": "network" });
     input = input.toString()
+    logger.debug(`<<< Exiting request(input=<${typeof input}>,requestInit=<${typeof requestInit}>,Env=<${typeof Env}>,executionCtx=<${typeof executionCtx}>)`, { "event.action": "request" });
     return this.fetch(
       new Request(
         /^https?:\/\//.test(input) ? input : `http://localhost${mergePath('/', input)}`,
@@ -535,8 +563,10 @@ class Hono<
    * @see https://developers.cloudflare.com/workers/reference/migrate-to-module-workers/
    */
   fire = (): void => {
+    logger.debug('>>> Entering fire()', { "event.action": "fire" });
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
+    logger.debug('<<< Exiting fire()', { "event.action": "fire" });
     addEventListener('fetch', (event: FetchEventLike): void => {
       event.respondWith(this.#dispatch(event.request, event, undefined, event.request.method))
     })

@@ -3,6 +3,7 @@ import { JSDOM, ResourceLoader } from 'jsdom'
 import { Suspense, render } from '..'
 import { useState } from '../../hooks'
 import { clearCache, composeRef } from './components'
+const logger = console;
 
 describe('intrinsic element', () => {
   let CustomResourceLoader: typeof ResourceLoader
@@ -11,10 +12,14 @@ describe('intrinsic element', () => {
 
     CustomResourceLoader = class CustomResourceLoader extends ResourceLoader {
       fetch(url: string) {
+        logger.debug(`>>> Entering fetch(url=<${typeof url}>)`, { "event.action": "fetch" });
+        const _start_fetch_13 = Date.now();
         return url.includes('invalid')
           ? Promise.reject('Invalid URL')
           : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            logger.info(`fetch(url=<${typeof url}>): API call took ${Date.now() - _start_fetch_13} ms`, { "event.action": "fetch", "event.category": "network" });
             (Promise.resolve(Buffer.from('')) as any)
+        logger.debug(`<<< Exiting fetch(url=<${typeof url}>)`, { "event.action": "fetch" });
       }
     }
   })
@@ -41,6 +46,8 @@ describe('intrinsic element', () => {
     describe('title element', () => {
       it('should be inserted into head', () => {
         const App = () => {
+          logger.debug('>>> Entering App()', { "event.action": "App" });
+          logger.debug('<<< Exiting App()', { "event.action": "App" });
           return (
             <div>
               <title>Document Title</title>
@@ -280,6 +287,8 @@ describe('intrinsic element', () => {
 
       it('should be blocked by blocking attribute', async () => {
         const Component = () => {
+          logger.debug('>>> Entering Component()', { "event.action": "Component" });
+          logger.debug('<<< Exiting Component()', { "event.action": "Component" });
           return (
             <Suspense fallback={<div>Loading...</div>}>
               <div>
@@ -363,11 +372,13 @@ describe('intrinsic element', () => {
           expected: string[],
           expectedRootInnerHTML?: string
         ) => {
+          logger.debug(`>>> Entering assertHeadLinks(node=<${typeof node}>,expected=<${typeof expected}>,expectedRootInnerHTML=<${typeof expectedRootInnerHTML}>)`, { "event.action": "assertHeadLinks" });
           render(node as never, root)
           expect(headLinkSignatures()).toEqual(expected)
           if (expectedRootInnerHTML !== undefined) {
             expect(root.innerHTML).toBe(expectedRootInnerHTML)
           }
+          logger.debug(`<<< Exiting assertHeadLinks(node=<${typeof node}>,expected=<${typeof expected}>,expectedRootInnerHTML=<${typeof expectedRootInnerHTML}>)`, { "event.action": "assertHeadLinks" });
         }
 
         it('should keep canonical and alternates in source order', () => {

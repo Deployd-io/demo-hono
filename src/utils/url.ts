@@ -1,3 +1,4 @@
+const logger = console;
 /**
  * @module
  * URL utility.
@@ -6,17 +7,23 @@
 export type Pattern = readonly [string, string, RegExp | true] | '*'
 
 export const splitPath = (path: string): string[] => {
+  logger.debug(`>>> Entering splitPath(path=<${typeof path}>)`, { "event.action": "splitPath" });
   const paths = path.split('/')
   if (paths[0] === '') {
     paths.shift()
   }
+  logger.debug(`splitPath(path=<${typeof path}>): paths → <${typeof paths}>`, { "event.action": "splitPath" });
+  logger.debug(`<<< Exiting splitPath(path=<${typeof path}>)`, { "event.action": "splitPath" });
   return paths
 }
 
 export const splitRoutingPath = (routePath: string): string[] => {
+  logger.debug(`>>> Entering splitRoutingPath(routePath=<${typeof routePath}>)`, { "event.action": "splitRoutingPath" });
   const { groups, path } = extractGroupsFromPath(routePath)
 
   const paths = splitPath(path)
+  logger.debug(`splitRoutingPath(routePath=<${typeof routePath}>): paths → <${typeof paths}>`, { "event.action": "splitRoutingPath" });
+  logger.debug(`<<< Exiting splitRoutingPath(routePath=<${typeof routePath}>)`, { "event.action": "splitRoutingPath" });
   return replaceGroupMarks(paths, groups)
 }
 
@@ -29,6 +36,7 @@ const extractGroupsFromPath = (path: string): { groups: [string, string][]; path
     return mark
   })
 
+  logger.debug(`<<< Exiting extractGroupsFromPath(path=<${typeof path}>)`, { "event.action": "extractGroupsFromPath" });
   return { groups, path }
 }
 
@@ -44,11 +52,13 @@ const replaceGroupMarks = (paths: string[], groups: [string, string][]): string[
     }
   }
 
+  logger.debug(`<<< Exiting replaceGroupMarks(paths=<${typeof paths}>,groups=<${typeof groups}>)`, { "event.action": "replaceGroupMarks" });
   return paths
 }
 
 const patternCache: { [key: string]: Pattern } = {}
 export const getPattern = (label: string, next?: string): Pattern | null => {
+  logger.debug(`>>> Entering getPattern(label=<${typeof label}>,next=<${typeof next}>)`, { "event.action": "getPattern" });
   // *            => wildcard
   // :id{[0-9]+}  => ([0-9]+)
   // :id          => (.+)
@@ -59,6 +69,7 @@ export const getPattern = (label: string, next?: string): Pattern | null => {
 
   const match = label.match(/^\:([^\{\}]+)(?:\{(.+)\})?$/)
   if (match) {
+    logger.debug(`getPattern(label=<${typeof label}>,next=<${typeof next}>): match → <${typeof match}>`, { "event.action": "getPattern" });
     const cacheKey = `${label}#${next}`
     if (!patternCache[cacheKey]) {
       if (match[2]) {
@@ -74,14 +85,17 @@ export const getPattern = (label: string, next?: string): Pattern | null => {
     return patternCache[cacheKey]
   }
 
+  logger.debug(`<<< Exiting getPattern(label=<${typeof label}>,next=<${typeof next}>)`, { "event.action": "getPattern" });
   return null
 }
 
 type Decoder = (str: string) => string
 export const tryDecode = (str: string, decoder: Decoder): string => {
+  logger.debug(`>>> Entering tryDecode(str=<${typeof str}>,decoder=<${typeof decoder}>)`, { "event.action": "tryDecode" });
   try {
     return decoder(str)
   } catch {
+    logger.error(`Exception in tryDecode(str=<${typeof str}>,decoder=<${typeof decoder}>): (no error binding)`, { "event.action": "tryDecode", "event.category": "process" });
     return str.replace(/(?:%[0-9A-Fa-f]{2})+/g, (match) => {
       try {
         return decoder(match)
@@ -90,6 +104,7 @@ export const tryDecode = (str: string, decoder: Decoder): string => {
       }
     })
   }
+  logger.debug(`<<< Exiting tryDecode(str=<${typeof str}>,decoder=<${typeof decoder}>)`, { "event.action": "tryDecode" });
 }
 
 /**
@@ -104,6 +119,7 @@ export const tryDecode = (str: string, decoder: Decoder): string => {
 export const tryDecodeURI = (str: string): string => tryDecode(str, decodeURI)
 
 export const getPath = (request: Request): string => {
+  logger.debug(`>>> Entering getPath(request=<${typeof request}>)`, { "event.action": "getPath" });
   const url = request.url
   const start = url.indexOf('/', url.indexOf(':') + 4)
   let i = start
@@ -130,6 +146,7 @@ export const getPath = (request: Request): string => {
       break
     }
   }
+  logger.debug(`<<< Exiting getPath(request=<${typeof request}>)`, { "event.action": "getPath" });
   return url.slice(start, i)
 }
 
@@ -139,9 +156,12 @@ export const getQueryStrings = (url: string): string => {
 }
 
 export const getPathNoStrict = (request: Request): string => {
+  logger.debug(`>>> Entering getPathNoStrict(request=<${typeof request}>)`, { "event.action": "getPathNoStrict" });
   const result = getPath(request)
 
+  logger.debug(`getPathNoStrict(request=<${typeof request}>): result → <${typeof result}>`, { "event.action": "getPathNoStrict" });
   // if strict routing is false => `/hello/hey/` and `/hello/hey` are treated the same
+  logger.debug(`<<< Exiting getPathNoStrict(request=<${typeof request}>)`, { "event.action": "getPathNoStrict" });
   return result.length > 1 && result.at(-1) === '/' ? result.slice(0, -1) : result
 }
 
@@ -202,6 +222,7 @@ export const checkOptionalParameter = (path: string): string[] | null => {
     }
   })
 
+  logger.debug(`<<< Exiting checkOptionalParameter(path=<${typeof path}>)`, { "event.action": "checkOptionalParameter" });
   return results.filter((v, i, a) => a.indexOf(v) === i)
 }
 
@@ -210,9 +231,11 @@ export const tryDecodeURIComponent = (str: string): string =>
 
 // Optimized
 const _decodeURI = (value: string): string => {
+  logger.debug(`>>> Entering _decodeURI(value=<${typeof value}>)`, { "event.action": "_decodeURI" });
   if (value.indexOf('+') !== -1) {
     value = value.replace(/\+/g, ' ')
   }
+  logger.debug(`<<< Exiting _decodeURI(value=<${typeof value}>)`, { "event.action": "_decodeURI" });
   return tryDecodeURIComponent(value)
 }
 
@@ -296,6 +319,7 @@ const _getQueryParam = (
     }
   }
 
+  logger.debug(`<<< Exiting _getQueryParam(url=<${typeof url}>,key=<${typeof key}>,multiple=${multiple})`, { "event.action": "_getQueryParam", "logrite.multiple": multiple });
   return key ? results[key] : results
 }
 

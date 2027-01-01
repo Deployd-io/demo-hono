@@ -1,7 +1,9 @@
+const logger = console;
 /** @jsx jsx */
 /** @jsxFrag Fragment */
 
 export const buildPage = ({ jsx, Fragment }: { jsx: any; Fragment: any }) => {
+  logger.debug('>>> Entering buildPage()', { "event.action": "buildPage" });
   const Content = () => (
     <>
       <p id='a' class='class-name'>
@@ -26,6 +28,7 @@ export const buildPage = ({ jsx, Fragment }: { jsx: any; Fragment: any }) => {
     </form>
   )
 
+  logger.debug('<<< Exiting buildPage()', { "event.action": "buildPage" });
   return () => (
     <html>
       <body>

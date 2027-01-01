@@ -5,6 +5,7 @@ import { serveStatic } from '../../src/adapter/deno/index.ts'
 import { Hono } from '../../src/hono.ts'
 import { basicAuth } from '../../src/middleware/basic-auth/index.ts'
 import { jwt } from '../../src/middleware/jwt/index.ts'
+const logger = console;
 
 // Test just only minimal patterns.
 // Because others are already tested well in Cloudflare Workers environment.
@@ -165,6 +166,7 @@ Deno.test('JWT Authentication middleware', async () => {
   })
   app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256' }))
   app.get('/auth/*', (c) => {
+    logger.debug(`>>> Entering GET_auth(c=<${typeof c}>)`, { "event.action": "GET_auth" });
     c.set('x-foo', 'bar')
     return new Response('auth')
   })

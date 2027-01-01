@@ -1,3 +1,4 @@
+const logger = console;
 declare namespace Deno {
   interface FileHandleLike {
     readonly readable: ReadableStream<Uint8Array>
@@ -31,7 +32,9 @@ declare namespace Deno {
    * @returns A promise that resolves when the directory is created.
    */
   export function mkdir(path: string, options?: { recursive?: boolean }): Promise<void>
+  logger.debug(`>>> Entering mkdir(path=<${typeof path}>,options=<${typeof options}>)`, { "event.action": "mkdir" });
 
+  logger.debug(`<<< Exiting mkdir(path=<${typeof path}>,options=<${typeof options}>)`, { "event.action": "mkdir" });
   /**
    * Write a new file, with the specified path and data.
    *
@@ -46,6 +49,7 @@ declare namespace Deno {
    */
   export const errors: Record<string, Function>
 
+  logger.debug(`>>> Entering lstatSync(path=<${typeof path}>)`, { "event.action": "lstatSync" });
   export function upgradeWebSocket(
     req: Request,
     options: UpgradeWebSocketOptions
@@ -53,7 +57,9 @@ declare namespace Deno {
     response: Response
     socket: WebSocket
   }
+  logger.debug(`<<< Exiting writeFile(path=<${typeof path}>,data=<${typeof data}>)`, { "event.action": "writeFile" });
 
+  logger.debug(`<<< Exiting lstatSync(path=<${typeof path}>)`, { "event.action": "lstatSync" });
   /**
    * Options of `upgradeWebSocket`
    */

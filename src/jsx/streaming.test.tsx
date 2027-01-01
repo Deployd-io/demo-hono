@@ -8,10 +8,14 @@ import { createContext, useContext } from './context'
 import { buildDataStack } from './dom/render'
 import { use } from './hooks'
 import { Suspense, renderToReadableStream, StreamingContext } from './streaming'
+const logger = console;
 
 function replacementResult(html: string) {
+  logger.debug(`>>> Entering replacementResult(html=<${typeof html}>)`, { "event.action": "replacementResult" });
   const document = new JSDOM(html, { runScripts: 'dangerously' }).window.document
   document.querySelectorAll('template, script').forEach((e) => e.remove())
+  logger.debug(`replacementResult(html=<${typeof html}>): document → <${typeof document}>`, { "event.action": "replacementResult" });
+  logger.debug(`<<< Exiting replacementResult(html=<${typeof html}>)`, { "event.action": "replacementResult" });
   return document.body.innerHTML
 }
 
@@ -32,7 +36,9 @@ describe('Streaming', () => {
 
   it('Suspense / async component returning an array', async () => {
     const Content = async () => {
+      logger.debug('>>> Entering Content()', { "event.action": "Content" });
       await new Promise((resolve) => setTimeout(resolve, 10))
+      logger.debug('<<< Exiting Content()', { "event.action": "Content" });
       return [<h1>Hello</h1>, <h2>World</h2>]
     }
 
@@ -436,6 +442,7 @@ d.replaceWith(c.content)
     const chunks = []
     const textDecoder = new TextDecoder()
     for await (const chunk of stream as any) {
+      logger.debug(`Content1(): textDecoder → <${typeof textDecoder}>`, { "event.action": "Content1" });
       chunks.push(textDecoder.decode(chunk))
     }
 
@@ -718,9 +725,11 @@ d.replaceWith(c.content)
 
   it('nested Suspense', async () => {
     const SubContent = () => {
+      logger.debug('>>> Entering SubContent()', { "event.action": "SubContent" });
       const content = new Promise<HtmlEscapedString>((resolve) =>
         setTimeout(() => resolve(<h2>World</h2>), 10)
       )
+      logger.debug('<<< Exiting SubContent()', { "event.action": "SubContent" });
       return content
     }
 
@@ -786,12 +795,15 @@ d.replaceWith(c.content)
 
   it('In multiple Suspense, go ahead in the order of resolved', async () => {
     const SubContent2 = () => {
+      logger.debug('>>> Entering SubContent2()', { "event.action": "SubContent2" });
       const content = new Promise<HtmlEscapedString>((resolve) =>
         setTimeout(() => resolve(<p>first</p>), 20)
       )
+      logger.debug('<<< Exiting SubContent2()', { "event.action": "SubContent2" });
       return content
     }
     const SubContent1 = () => {
+      logger.debug('>>> Entering SubContent1()', { "event.action": "SubContent1" });
       const content = new Promise<HtmlEscapedString>((resolve) =>
         setTimeout(
           () =>
@@ -803,12 +815,16 @@ d.replaceWith(c.content)
           10
         )
       )
+      logger.debug(`SubContent1(): content → <${typeof content}>`, { "event.action": "SubContent1" });
+      logger.debug('<<< Exiting SubContent1()', { "event.action": "SubContent1" });
       return content
     }
     const SubContent3 = () => {
+      logger.debug('>>> Entering SubContent3()', { "event.action": "SubContent3" });
       const content = new Promise<HtmlEscapedString>((resolve) =>
         setTimeout(() => resolve(<p>last</p>), 40)
       )
+      logger.debug('<<< Exiting SubContent3()', { "event.action": "SubContent3" });
       return content
     }
 
@@ -1102,13 +1118,17 @@ d.replaceWith(c.content)
     const entered = new Map<string, () => void>()
 
     const Dashboard = async ({ name }: { name: string }) => {
+      logger.debug('>>> Entering Dashboard()', { "event.action": "Dashboard" });
       // Read context only after suspending, the pattern that previously leaked.
       entered.get(name)?.()
       await waits.get(name)
+      logger.debug('<<< Exiting Dashboard()', { "event.action": "Dashboard" });
       return <span>role:{useContext(SessionContext)}</span>
     }
 
     const drain = async (value: string) => {
+      logger.debug(`>>> Entering drain(value=<${typeof value}>)`, { "event.action": "drain" });
+      logger.debug(`<<< Exiting drain(value=<${typeof value}>)`, { "event.action": "drain" });
       return drainStream(
         renderToReadableStream(
           <SessionContext.Provider value={value}>

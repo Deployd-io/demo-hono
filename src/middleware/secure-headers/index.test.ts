@@ -2,6 +2,7 @@ import { Hono } from '../../hono'
 import { poweredBy } from '../powered-by'
 import { NONCE, secureHeaders } from '.'
 import type { ContentSecurityPolicyOptionHandler } from '.'
+const logger = console;
 
 declare module '../..' {
   interface ContextVariableMap {
@@ -15,6 +16,7 @@ describe('Secure Headers Middleware', () => {
     const app = new Hono()
     app.use('*', secureHeaders())
     app.get('/test', async (ctx) => {
+      logger.debug(`>>> Entering GET_test(ctx=<${typeof ctx}>)`, { "event.action": "GET_test" });
       return ctx.text('test')
     })
 
@@ -211,6 +213,8 @@ describe('Secure Headers Middleware', () => {
       }),
       poweredBy(),
       async (c) => {
+        logger.debug(`>>> Entering GET_test2(c=<${typeof c}>)`, { "event.action": "GET_test2" });
+        logger.debug(`<<< Exiting GET_test2(c=<${typeof c}>)`, { "event.action": "GET_test2" });
         return c.text('Hono is hot')
       }
     )
@@ -457,7 +461,9 @@ describe('Secure Headers Middleware', () => {
     it('CSP nonce by app own function', async () => {
       const app = new Hono()
       const setNonce: ContentSecurityPolicyOptionHandler = (ctx, directive) => {
+        logger.debug(`>>> Entering setNonce(ctx=<${typeof ctx}>,directive=<${typeof directive}>)`, { "event.action": "setNonce" });
         ctx.set(`test-${directive}-nonce`, directive)
+        logger.debug(`<<< Exiting setNonce(ctx=<${typeof ctx}>,directive=<${typeof directive}>)`, { "event.action": "setNonce" });
         return `'nonce-${directive}'`
       }
       app.use(

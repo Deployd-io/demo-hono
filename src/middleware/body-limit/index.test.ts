@@ -1,7 +1,9 @@
 import { Hono } from '../../hono'
 import { bodyLimit } from '.'
+const logger = console;
 
 const buildRequestInit = (init: RequestInit = {}): RequestInit & { duplex: 'half' } => {
+  logger.debug(`>>> Entering buildRequestInit(init=<${typeof init}>)`, { "event.action": "buildRequestInit" });
   const headers: Record<string, string> = {
     'Content-Type': 'text/plain',
   }
@@ -15,6 +17,7 @@ const buildRequestInit = (init: RequestInit = {}): RequestInit & { duplex: 'half
     ...init,
     duplex: 'half',
   }
+  logger.debug(`<<< Exiting buildRequestInit(init=<${typeof init}>)`, { "event.action": "buildRequestInit" });
 }
 
 describe('Body Limit Middleware', () => {
@@ -28,6 +31,7 @@ describe('Body Limit Middleware', () => {
     app.use('*', bodyLimit({ maxSize: 14 }))
     app.get('/', (c) => c.text('index'))
     app.post('/body-limit-15byte', async (c) => {
+      logger.debug(`>>> Entering POST_body_limit_15byte(c=<${typeof c}>)`, { "event.action": "POST_body_limit_15byte" });
       return c.text(await c.req.raw.text())
     })
   })
@@ -68,10 +72,12 @@ describe('Body Limit Middleware', () => {
         const contents = ['a', 'b', 'c']
         const stream = new ReadableStream({
           start(controller) {
+            logger.debug(`>>> Entering start(controller=<${typeof controller}>)`, { "event.action": "start" });
             while (contents.length) {
               controller.enqueue(new TextEncoder().encode(contents.shift() as string))
             }
             controller.close()
+            logger.debug(`<<< Exiting start(controller=<${typeof controller}>)`, { "event.action": "start" });
           },
         })
         const res = await app.request('/body-limit-15byte', buildRequestInit({ body: stream }))
@@ -114,6 +120,8 @@ describe('Body Limit Middleware', () => {
           },
         }),
         (c) => {
+          logger.debug(`>>> Entering POST_text_limit_15byte_custom(c=<${typeof c}>)`, { "event.action": "POST_text_limit_15byte_custom" });
+          logger.debug(`<<< Exiting POST_text_limit_15byte_custom(c=<${typeof c}>)`, { "event.action": "POST_text_limit_15byte_custom" });
           return c.text('yes')
         }
       )
@@ -136,6 +144,7 @@ describe('Body Limit Middleware', () => {
       app = new Hono()
       app.use('*', bodyLimit({ maxSize: 10 }))
       app.post('/test', async (c) => {
+        logger.debug(`>>> Entering POST_test(c=<${typeof c}>)`, { "event.action": "POST_test" });
         return c.text(await c.req.text())
       })
     })
@@ -220,16 +229,20 @@ describe('Body Limit Middleware', () => {
       app = new Hono()
       app.use('*', bodyLimit({ maxSize: 8 }))
       app.post('/no-read', (c) => {
+        logger.debug(`>>> Entering POST_no_read(c=<${typeof c}>)`, { "event.action": "POST_no_read" });
         handler()
         return c.text('NO-READ-OK')
       })
       app.post('/partial-read', async (c) => {
+        logger.debug(`>>> Entering POST_partial_read(c=<${typeof c}>)`, { "event.action": "POST_partial_read" });
         handler()
         const reader = c.req.raw.body?.getReader()
         const chunk = reader ? await reader.read() : { value: undefined }
+        logger.debug(`<<< Exiting POST_partial_read(c=<${typeof c}>)`, { "event.action": "POST_partial_read" });
         return c.text(new TextDecoder().decode(chunk.value))
       })
       app.post('/swallow-error', async (c) => {
+        logger.debug(`>>> Entering POST_swallow_error(c=<${typeof c}>)`, { "event.action": "POST_swallow_error" });
         handler()
         const body = c.req.raw.body
         if (!body) {
@@ -246,7 +259,9 @@ describe('Body Limit Middleware', () => {
             seen += new TextDecoder().decode(value)
           }
         } catch {
+          logger.error(`Exception in POST_swallow_error(c=<${typeof c}>): (no error binding)`, { "event.action": "POST_swallow_error", "event.category": "process" });
           // intentionally swallow read errors
+          logger.debug(`<<< Exiting POST_swallow_error(c=<${typeof c}>)`, { "event.action": "POST_swallow_error" });
         }
         return c.text(`processed:${seen}`)
       })

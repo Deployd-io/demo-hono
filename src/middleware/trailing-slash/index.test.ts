@@ -1,5 +1,6 @@
 import { Hono } from '../../hono'
 import { appendTrailingSlash, trimTrailingSlash } from '.'
+const logger = console;
 
 describe('Resolve trailing slash', () => {
   describe('trimTrailingSlash middleware', () => {
@@ -7,9 +8,11 @@ describe('Resolve trailing slash', () => {
     app.use('*', trimTrailingSlash())
 
     app.get('/', async (c) => {
+      logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
       return c.text('ok')
     })
     app.get('/the/example/endpoint/without/trailing/slash', async (c) => {
+      logger.debug(`>>> Entering GET_the_example_endpoint_without_trailing_slash(c=<${typeof c}>)`, { "event.action": "GET_the_example_endpoint_without_trailing_slash" });
       return c.text('ok')
     })
 
@@ -95,9 +98,11 @@ describe('Resolve trailing slash', () => {
       return c.text('ok')
     })
     app.get('/my-path/*', async (c) => {
+      logger.debug(`>>> Entering GET_my_path(c=<${typeof c}>)`, { "event.action": "GET_my_path" });
       return c.text('wildcard')
     })
     app.get('/exact-path', async (c) => {
+      logger.debug(`>>> Entering GET_exact_path(c=<${typeof c}>)`, { "event.action": "GET_exact_path" });
       return c.text('exact')
     })
 
@@ -162,9 +167,11 @@ describe('Resolve trailing slash', () => {
       return c.text('ok')
     })
     app.get('/the/example/endpoint/with/trailing/slash/', async (c) => {
+      logger.debug(`>>> Entering GET_the_example_endpoint_with_trailing_slash(c=<${typeof c}>)`, { "event.action": "GET_the_example_endpoint_with_trailing_slash" });
       return c.text('ok')
     })
     app.get('/the/example/simulate/a.file', async (c) => {
+      logger.debug(`>>> Entering GET_the_example_simulate_a_file(c=<${typeof c}>)`, { "event.action": "GET_the_example_simulate_a_file" });
       return c.text('ok')
     })
 

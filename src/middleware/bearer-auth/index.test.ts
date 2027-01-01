@@ -2,6 +2,7 @@ import { expectTypeOf } from 'vitest'
 import { Hono } from '../../hono'
 import type { Context, MiddlewareHandler } from '../../index'
 import { bearerAuth } from '.'
+const logger = console;
 
 describe('Bearer Auth by Middleware', () => {
   let app: Hono
@@ -21,18 +22,21 @@ describe('Bearer Auth by Middleware', () => {
       await next()
     })
     app.get('/auth/*', (c) => {
+      logger.debug(`>>> Entering GET_auth(c=<${typeof c}>)`, { "event.action": "GET_auth" });
       handlerExecuted = true
       return c.text('auth')
     })
 
     app.use('/authBot/*', bearerAuth({ token, prefix: 'Bot' }))
     app.get('/authBot/*', (c) => {
+      logger.debug(`>>> Entering GET_authBot(c=<${typeof c}>)`, { "event.action": "GET_authBot" });
       handlerExecuted = true
       return c.text('auth bot')
     })
 
     app.use('/apiKey/*', bearerAuth({ token, prefix: '', headerName: 'X-Api-Key' }))
     app.get('/apiKey/*', (c) => {
+      logger.debug(`>>> Entering GET_apiKey(c=<${typeof c}>)`, { "event.action": "GET_apiKey" });
       handlerExecuted = true
       return c.text('auth apiKey')
     })
@@ -42,12 +46,14 @@ describe('Bearer Auth by Middleware', () => {
       return auth(c, next)
     })
     app.get('/nested/*', (c) => {
+      logger.debug(`>>> Entering GET_nested(c=<${typeof c}>)`, { "event.action": "GET_nested" });
       handlerExecuted = true
       return c.text('auth nested')
     })
 
     app.use('/auths/*', bearerAuth({ token: tokens }))
     app.get('/auths/*', (c) => {
+      logger.debug(`>>> Entering GET_auths(c=<${typeof c}>)`, { "event.action": "GET_auths" });
       handlerExecuted = true
       return c.text('auths')
     })
@@ -61,12 +67,14 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-verify-token/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_verify_token(c=<${typeof c}>)`, { "event.action": "GET_auth_verify_token" });
       handlerExecuted = true
       return c.text('auth-verify-token')
     })
 
     app.use('/auth-custom-header/*', bearerAuth({ token: tokens, headerName: 'X-Auth' }))
     app.get('/auth-custom-header/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_header(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_header" });
       handlerExecuted = true
       return c.text('auth-custom-header')
     })
@@ -81,6 +89,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-no-authentication-header-wwwAuthenticateHeader-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -98,6 +107,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-no-authentication-header-wwwAuthenticateHeader-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -115,7 +125,9 @@ describe('Bearer Auth by Middleware', () => {
     app.get(
       '/auth-custom-no-authentication-header-wwwAuthenticateHeader-function-string/*',
       (c) => {
+        logger.debug(`>>> Entering GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_function_string" });
         handlerExecuted = true
+        logger.debug(`<<< Exiting GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_function_string" });
         return c.text('auth')
       }
     )
@@ -135,7 +147,9 @@ describe('Bearer Auth by Middleware', () => {
     app.get(
       '/auth-custom-no-authentication-header-wwwAuthenticateHeader-function-object/*',
       (c) => {
+        logger.debug(`>>> Entering GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_function_object" });
         handlerExecuted = true
+        logger.debug(`<<< Exiting GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_wwwAuthenticateHeader_function_object" });
         return c.text('auth')
       }
     )
@@ -148,6 +162,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-no-authentication-header-message-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_no_authentication_header_message_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_message_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -162,6 +177,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-no-authentication-header-message-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_no_authentication_header_message_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_message_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -176,6 +192,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-no-authentication-header-message-function-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_no_authentication_header_message_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_message_function_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -192,6 +209,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-no-authentication-header-message-function-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_no_authentication_header_message_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_no_authentication_header_message_function_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -206,6 +224,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-authentication-header-wwwAuthenticateHeader-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -223,6 +242,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-authentication-header-wwwAuthenticateHeader-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -240,7 +260,9 @@ describe('Bearer Auth by Middleware', () => {
     app.get(
       '/auth-custom-invalid-authentication-header-wwwAuthenticateHeader-function-string/*',
       (c) => {
+        logger.debug(`>>> Entering GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_function_string" });
         handlerExecuted = true
+        logger.debug(`<<< Exiting GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_function_string" });
         return c.text('auth')
       }
     )
@@ -260,7 +282,9 @@ describe('Bearer Auth by Middleware', () => {
     app.get(
       '/auth-custom-invalid-authentication-header-wwwAuthenticateHeader-function-object/*',
       (c) => {
+        logger.debug(`>>> Entering GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_function_object" });
         handlerExecuted = true
+        logger.debug(`<<< Exiting GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_wwwAuthenticateHeader_function_object" });
         return c.text('auth')
       }
     )
@@ -275,6 +299,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-authentication-header-message-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_authentication_header_message_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_message_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -291,6 +316,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-authentication-header-message-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_authentication_header_message_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_message_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -305,6 +331,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-authentication-header-message-function-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_authentication_header_message_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_message_function_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -321,6 +348,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-authentication-header-message-function-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_authentication_header_message_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_authentication_header_message_function_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -335,6 +363,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-token-wwwAuthenticateHeader-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_token_wwwAuthenticateHeader_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_token_wwwAuthenticateHeader_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -352,6 +381,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-token-wwwAuthenticateHeader-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_token_wwwAuthenticateHeader_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_token_wwwAuthenticateHeader_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -367,6 +397,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-token-wwwAuthenticateHeader-function-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_token_wwwAuthenticateHeader_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_token_wwwAuthenticateHeader_function_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -384,6 +415,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-token-wwwAuthenticateHeader-function-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_token_wwwAuthenticateHeader_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_token_wwwAuthenticateHeader_function_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -396,6 +428,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-token-message-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_token_message_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_token_message_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -408,6 +441,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-token-message-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_token_message_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_token_message_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -420,6 +454,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-token-message-function-string/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_token_message_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_token_message_function_string" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -436,6 +471,7 @@ describe('Bearer Auth by Middleware', () => {
       })
     )
     app.get('/auth-custom-invalid-token-message-function-object/*', (c) => {
+      logger.debug(`>>> Entering GET_auth_custom_invalid_token_message_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_token_message_function_object" });
       handlerExecuted = true
       return c.text('auth')
     })
@@ -945,6 +981,7 @@ describe('Bearer Auth with prefix containing regex metacharacters', () => {
   it('Should authorize with prefix containing parentheses', async () => {
     app.use('/*', bearerAuth({ token, prefix: 'Bearer(v2)' }))
     app.get('/*', (c) => {
+      logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
       handlerExecuted = true
       return c.text('ok')
     })

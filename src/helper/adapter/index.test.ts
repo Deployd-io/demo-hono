@@ -1,5 +1,6 @@
 import { Hono } from '../../hono'
 import { env, getRuntimeKey } from '.'
+const logger = console;
 
 describe('getRuntimeKey', () => {
   it('Should return the current runtime key', () => {
@@ -20,6 +21,7 @@ describe('env', () => {
     it('Should not throw type errors with env has generics', () => {
       const app = new Hono()
       app.get('/var', (c) => {
+        logger.debug(`>>> Entering GET_var(c=<${typeof c}>)`, { "event.action": "GET_var" });
         const { MY_VAR } = env<{ MY_VAR: string }>(c)
         expectTypeOf<string>(MY_VAR)
         return c.json({

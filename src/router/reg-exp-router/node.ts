@@ -1,4 +1,5 @@
 import { createNullObject } from '../utils'
+const logger = console;
 
 export const LABEL_REG_EXP_STR = '[^/]+'
 export const ONLY_WILDCARD_REG_EXP_STR = '.*'
@@ -20,6 +21,7 @@ const regExpMetaChars = new Set('.\\+*[^]$()')
  * 4. wildcard
  */
 function compareKey(a: string, b: string): number {
+  logger.debug(`>>> Entering compareKey(a=<${typeof a}>,b=<${typeof b}>)`, { "event.action": "compareKey" });
   if (a.length === 1) {
     return b.length === 1 ? (a < b ? -1 : 1) : -1
   }
@@ -41,6 +43,7 @@ function compareKey(a: string, b: string): number {
     return -1
   }
 
+  logger.debug(`<<< Exiting compareKey(a=<${typeof a}>,b=<${typeof b}>)`, { "event.action": "compareKey" });
   return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
 }
 
@@ -57,10 +60,12 @@ export class Node {
     context: Context,
     isStatic: boolean
   ): void {
+    logger.debug(`>>> Entering insert(tokens=<redacted>,index=${index},paramMap=<${typeof paramMap}>,context=<${typeof context}>,isStatic=${isStatic})`, { "event.action": "insert", "logrite.index": index, "logrite.isStatic": isStatic });
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     let node: Node = this
     for (let i = 0, len = tokens.length; i < len; i++) {
       const token = tokens[i]
+      logger.warn(`insert(tokens=<redacted>,index=${index},paramMap=<${typeof paramMap}>,context=<${typeof context}>,isStatic=${isStatic}): token → <redacted>`, { "event.action": "insert", "logrite.index": index, "logrite.isStatic": isStatic });
       const pattern =
         token.length === 1
           ? token === '*'
@@ -75,6 +80,7 @@ export class Node {
       let nextNode: Node
       if (pattern) {
         const name = pattern[1]
+        logger.debug(`insert(tokens=<redacted>,index=${index},paramMap=<${typeof paramMap}>,context=<${typeof context}>,isStatic=${isStatic}): name → <${typeof name}>`, { "event.action": "insert", "logrite.index": index, "logrite.isStatic": isStatic });
         let regexpStr = pattern[2] || LABEL_REG_EXP_STR
         if (name && pattern[2]) {
           if (regexpStr === '.*') {
@@ -134,11 +140,14 @@ export class Node {
       throw PATH_ERROR
     }
     node.#index = isStatic ? -1 : index
+    logger.debug(`<<< Exiting insert(tokens=<redacted>,index=${index},paramMap=<${typeof paramMap}>,context=<${typeof context}>,isStatic=${isStatic})`, { "event.action": "insert", "logrite.index": index, "logrite.isStatic": isStatic });
   }
 
   buildRegExpStr(): string {
+    logger.debug('>>> Entering buildRegExpStr()', { "event.action": "buildRegExpStr" });
     const childKeys = Object.keys(this.#children).sort(compareKey)
 
+    logger.debug(`buildRegExpStr(): childKeys → <${typeof childKeys}>`, { "event.action": "buildRegExpStr" });
     const strList = childKeys
       .map((k) => {
         const c = this.#children[k]
@@ -165,6 +174,7 @@ export class Node {
       return strList[0]
     }
 
+    logger.debug('<<< Exiting buildRegExpStr()', { "event.action": "buildRegExpStr" });
     return '(?:' + strList.join('|') + ')'
   }
 }

@@ -5,6 +5,7 @@ import { bodyLimit } from '../../middleware/body-limit'
 import { decodeBase64, encodeBase64 } from '../../utils/encode'
 import type { Callback, CloudFrontEdgeEvent, CloudFrontRequest } from './handler'
 import { createBody, handle, isContentTypeBinary } from './handler'
+const logger = console;
 
 describe('isContentTypeBinary', () => {
   it('Should determine whether it is binary', () => {
@@ -81,6 +82,7 @@ describe('handle', () => {
   it('Should support alternate domain names', async () => {
     const app = new Hono()
     app.get('/test-path', (c) => {
+      logger.debug(`>>> Entering GET_test_path(c=<${typeof c}>)`, { "event.action": "GET_test_path" });
       return c.text(c.req.url)
     })
     const handler = handle(app)

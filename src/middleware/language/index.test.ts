@@ -1,15 +1,19 @@
 import { Hono } from '../../hono'
 import { DEFAULT_OPTIONS, detectors, normalizeLanguage } from './language'
 import { languageDetector } from '.'
+const logger = console;
 
 describe('languageDetector', () => {
   const createTestApp = (options = {}) => {
+    logger.debug(`>>> Entering createTestApp(options=<${typeof options}>)`, { "event.action": "createTestApp" });
     const app = new Hono()
 
+    logger.debug(`createTestApp(options=<${typeof options}>): app → <${typeof app}>`, { "event.action": "createTestApp" });
     app.use('/*', languageDetector(options))
 
     app.get('/*', (c) => c.text(c.get('language')))
 
+    logger.debug(`<<< Exiting createTestApp(options=<${typeof options}>)`, { "event.action": "createTestApp" });
     return app
   }
 

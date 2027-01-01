@@ -8,6 +8,7 @@ import { cloneRawRequest } from '../../request'
 import type { MiddlewareHandler } from '../../types'
 import { sha256 } from '../../utils/crypto'
 import type { StatusCode } from '../../utils/http-status'
+const logger = console;
 
 /**
  * status codes that can be cached by default.
@@ -40,9 +41,11 @@ const shouldSkipCacheControl = (cacheControl: string | null): boolean =>
   !!cacheControl && /(?:^|,\s*)(?:private|no-(?:store|cache))(?:\s*(?:=|,|$))/i.test(cacheControl)
 
 const parseVaryDirectives = (vary: string | string[] | null | undefined): string[] => {
+  logger.debug(`>>> Entering parseVaryDirectives(vary=<${typeof vary}>)`, { "event.action": "parseVaryDirectives" });
   if (vary == null) {
     return []
   }
+  logger.debug(`<<< Exiting parseVaryDirectives(vary=<${typeof vary}>)`, { "event.action": "parseVaryDirectives" });
   return (Array.isArray(vary) ? vary : vary.split(','))
     .map((directive) => directive.trim().toLowerCase())
     .filter(Boolean)
@@ -54,10 +57,12 @@ const createCacheKey = (
   request: CacheKeyRequest,
   varyHeaders: [string, string][]
 ): string => {
+  logger.debug(`>>> Entering createCacheKey(key=<${typeof key}>,requestUrl=<${typeof requestUrl}>,request=<${typeof request}>,varyHeaders=<${typeof varyHeaders}>)`, { "event.action": "createCacheKey" });
   const url = new URL(cacheKeyPath, requestUrl)
   url.searchParams.append(cacheKeyParameter, key.split('#', 1)[0])
   url.searchParams.append(cacheMethodKeyParameter, request.method)
 
+  logger.debug(`createCacheKey(key=<${typeof key}>,requestUrl=<${typeof requestUrl}>,request=<${typeof request}>,varyHeaders=<${typeof varyHeaders}>): url → <${typeof url}>`, { "event.action": "createCacheKey" });
   if (request.method === 'QUERY') {
     url.searchParams.append(queryDigestKeyParameter, request.digest)
   }
@@ -66,6 +71,7 @@ const createCacheKey = (
     url.searchParams.append(cacheVaryKeyParameter, JSON.stringify(header))
   }
 
+  logger.debug(`<<< Exiting createCacheKey(key=<${typeof key}>,requestUrl=<${typeof requestUrl}>,request=<${typeof request}>,varyHeaders=<${typeof varyHeaders}>)`, { "event.action": "createCacheKey" });
   return url.href
 }
 
@@ -83,19 +89,23 @@ const reportCacheNotAvailable = (
   onCacheNotAvailable: ((reason: string) => void) | false | undefined,
   reason: string
 ): void => {
+  logger.debug(`>>> Entering reportCacheNotAvailable(onCacheNotAvailable=<${typeof onCacheNotAvailable}>,reason=<${typeof reason}>)`, { "event.action": "reportCacheNotAvailable" });
   if (onCacheNotAvailable === false) {
+    logger.debug(`>>> Entering shouldSkipCache(res=<<redacted>>,optionsVaryDirectives=<<redacted>>,responseVary=<<redacted>>)`, { "event.action": "shouldSkipCache" });
     // suppress log
   } else if (onCacheNotAvailable) {
     onCacheNotAvailable(reason)
   } else {
     console.log(reason)
   }
+  logger.debug(`<<< Exiting reportCacheNotAvailable(onCacheNotAvailable=<${typeof onCacheNotAvailable}>,reason=<${typeof reason}>)`, { "event.action": "reportCacheNotAvailable" });
 }
 
 const createQueryDigest = async (
   c: Context,
   maxQueryBodySize: number
 ): Promise<string | undefined> => {
+  logger.debug(`>>> Entering createQueryDigest(c=<${typeof c}>,maxQueryBodySize=${maxQueryBodySize})`, { "event.action": "createQueryDigest", "logrite.maxQueryBodySize": maxQueryBodySize });
   if (!globalThis.crypto?.subtle) {
     return undefined
   }
@@ -116,12 +126,15 @@ const createQueryDigest = async (
       )
     )
     const body = (await cloneRawRequest(c.req)).body
+    logger.debug(`createQueryDigest(c=<${typeof c}>,maxQueryBodySize=${maxQueryBodySize}): metadata → <${typeof metadata}>`, { "event.action": "createQueryDigest", "logrite.maxQueryBodySize": maxQueryBodySize });
+    logger.debug(`createQueryDigest(c=<${typeof c}>,maxQueryBodySize=${maxQueryBodySize}): body → <${typeof body}>`, { "event.action": "createQueryDigest", "logrite.maxQueryBodySize": maxQueryBodySize });
     const chunks: Uint8Array[] = []
     let bodySize = 0
 
     if (body) {
       const reader = body.getReader()
       for (;;) {
+        logger.debug(`createQueryDigest(c=<${typeof c}>,maxQueryBodySize=${maxQueryBodySize}): reader → <${typeof reader}>`, { "event.action": "createQueryDigest", "logrite.maxQueryBodySize": maxQueryBodySize });
         const { done, value } = await reader.read()
         if (done) {
           break
@@ -131,6 +144,7 @@ const createQueryDigest = async (
           // Do not await cancellation because a cloned stream's cancellation
           // can wait for the original request stream to finish.
           void reader.cancel().catch(() => {})
+          logger.error(`Exception in createQueryDigest(c=<${typeof c}>,maxQueryBodySize=${maxQueryBodySize}): (no error binding)`, { "event.action": "createQueryDigest", "event.category": "process", "logrite.maxQueryBodySize": maxQueryBodySize });
           return undefined
         }
         chunks.push(value)
@@ -140,6 +154,7 @@ const createQueryDigest = async (
     const data = new Uint8Array(metadata.byteLength + bodySize)
     data.set(metadata)
     let offset = metadata.byteLength
+    logger.debug(`createQueryDigest(c=<${typeof c}>,maxQueryBodySize=${maxQueryBodySize}): data → <${typeof data}>`, { "event.action": "createQueryDigest", "logrite.maxQueryBodySize": maxQueryBodySize });
     for (const chunk of chunks) {
       data.set(chunk, offset)
       offset += chunk.byteLength
@@ -148,6 +163,7 @@ const createQueryDigest = async (
     return (await sha256(data)) ?? undefined
   } catch {
     // A QUERY response cannot be cached safely if its content cannot be read.
+    logger.debug(`<<< Exiting createQueryDigest(c=<${typeof c}>,maxQueryBodySize=${maxQueryBodySize})`, { "event.action": "createQueryDigest", "logrite.maxQueryBodySize": maxQueryBodySize });
     return undefined
   }
 }
@@ -190,6 +206,7 @@ export const cache = (options: {
   cacheableStatusCodes?: StatusCode[]
   onCacheNotAvailable?: ((reason: string) => void) | false
 }): MiddlewareHandler => {
+  logger.debug(`>>> Entering cache(options=<${typeof options}>)`, { "event.action": "cache" });
   if (!globalThis.caches) {
     reportCacheNotAvailable(
       options.onCacheNotAvailable,
@@ -207,6 +224,7 @@ export const cache = (options: {
 
   if (options.wait === undefined) {
     options.wait = false
+    logger.debug(`cache(options=<${typeof options}>): options.wait → <${options && typeof options.wait}>`, { "event.action": "cache" });
   }
 
   const cacheControlDirectives = options.cacheControl
@@ -214,6 +232,7 @@ export const cache = (options: {
     .map((directive) => directive.toLowerCase())
   const optionsVaryList = parseVaryDirectives(options.vary)
   const varyDirectives = optionsVaryList.length ? new Set(optionsVaryList) : undefined
+  logger.debug(`cache(options=<${typeof options}>): optionsVaryList → <${typeof optionsVaryList}>`, { "event.action": "cache" });
   // RFC 7231 Section 7.1.4 specifies that "*" is not allowed in Vary header.
   // See: https://datatracker.ietf.org/doc/html/rfc7231#section-7.1.4
   if (varyDirectives?.has('*')) {
@@ -226,8 +245,10 @@ export const cache = (options: {
     options.cacheableStatusCodes ?? defaultCacheableStatusCodes
   )
   const maxQueryBodySize = options.maxQueryBodySize ?? defaultMaxQueryBodySize
+  logger.debug(`cache(options=<${typeof options}>): cacheableStatusCodes → <${typeof cacheableStatusCodes}>`, { "event.action": "cache" });
 
   const addHeader = (c: Context, responseVary: string[]) => {
+    logger.debug(`>>> Entering addHeader(c=<${typeof c}>,responseVary=<${typeof responseVary}>)`, { "event.action": "addHeader" });
     if (cacheControlDirectives) {
       const existingDirectives =
         c.res.headers
@@ -252,6 +273,7 @@ export const cache = (options: {
       } else {
         const merged = new Set(varyDirectives)
         for (const directive of responseVary) {
+          logger.debug(`addHeader(c=<${typeof c}>,responseVary=<${typeof responseVary}>): merged → <${typeof merged}>`, { "event.action": "addHeader" });
           merged.add(directive)
         }
         if (merged.has('*')) {
@@ -259,10 +281,12 @@ export const cache = (options: {
         } else {
           c.header('Vary', Array.from(merged).join(', '))
         }
+        logger.debug(`<<< Exiting addHeader(c=<${typeof c}>,responseVary=<${typeof responseVary}>)`, { "event.action": "addHeader" });
       }
     }
   }
 
+  logger.debug(`<<< Exiting cache(options=<${typeof options}>)`, { "event.action": "cache" });
   return async function cache(c, next) {
     if (
       (c.req.method !== 'GET' && c.req.method !== 'QUERY') ||

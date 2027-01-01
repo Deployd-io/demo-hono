@@ -1,6 +1,7 @@
 import { Context } from '../../context'
 import type { AddressType } from '../../helper/conninfo'
 import { getConnInfo } from './conninfo'
+const logger = console;
 
 const createRandomBunServer = ({
   address = Math.random().toString(),
@@ -16,11 +17,13 @@ const createRandomBunServer = ({
     port,
     server: {
       requestIP() {
+        logger.debug('>>> Entering requestIP()', { "event.action": "requestIP" });
         return {
           address,
           family,
           port,
         }
+        logger.debug('<<< Exiting requestIP()', { "event.action": "requestIP" });
       },
     },
   }

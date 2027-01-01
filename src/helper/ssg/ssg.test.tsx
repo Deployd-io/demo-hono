@@ -19,6 +19,7 @@ import type {
   SSGPlugin,
   ToSSGOptions,
 } from './ssg'
+const logger = console;
 
 const resolveRoutesContent = async (res: ReturnType<typeof fetchRoutesContent>) => {
   const htmlMap = new Map<string, { content: string | ArrayBuffer; mimeType: string }>()
@@ -55,6 +56,7 @@ describe('toSSG function', () => {
     app.post('/about/some/thing', (c) => c.text('About Page 3tier'))
     app.get('/bravo', (c) => c.html('Bravo Page'))
     app.get('/Charlie', async (c, next) => {
+      logger.debug(`>>> Entering GET_Charlie(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_Charlie" });
       c.setRenderer((content, head) => {
         return c.html(
           <html>
@@ -191,9 +193,11 @@ describe('toSSG function', () => {
 
   it('should modify the request if the hook is provided', async () => {
     const beforeRequestHook: BeforeRequestHook = (req) => {
+      logger.debug(`>>> Entering beforeRequestHook(req=<${typeof req}>)`, { "event.action": "beforeRequestHook" });
       if (req.method === 'GET') {
         return req
       }
+      logger.debug(`<<< Exiting beforeRequestHook(req=<${typeof req}>)`, { "event.action": "beforeRequestHook" });
       return false
     }
     const result = await toSSG(app, fsMock, { beforeRequestHook })
@@ -937,6 +941,7 @@ describe('SSG Plugin System', () => {
     const plugin: SSGPlugin = {
       afterResponseHook: async (res) => {
         const text = await res.text()
+        logger.debug(`<<< Exiting afterResponseHook(res=<${typeof res}>)`, { "event.action": "afterResponseHook" });
         return new Response(text.replace('</h1>', ' - Modified</h1>'), res)
       },
     }

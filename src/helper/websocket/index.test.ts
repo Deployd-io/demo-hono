@@ -1,6 +1,7 @@
 import { Context } from '../../context'
 import type { WSContextInit } from '.'
 import { WSContext, createWSMessageEvent, defineWebSocketHelper } from '.'
+const logger = console;
 
 describe('`createWSMessageEvent`', () => {
   it('Should `createWSMessageEvent` is working for string', () => {
@@ -61,7 +62,9 @@ describe('WSContext', () => {
     const promise = new Promise<Result>((resolve) => {
       ws = new WSContext({
         close(code, reason) {
+          logger.debug(`>>> Entering close(code=<${typeof code}>,reason=<${typeof reason}>)`, { "event.action": "close" });
           resolve([code, reason])
+          logger.debug(`<<< Exiting close(code=<${typeof code}>,reason=<${typeof reason}>)`, { "event.action": "close" });
         },
       } as WSContextInit)
     })
@@ -75,7 +78,9 @@ describe('WSContext', () => {
     const promise = new Promise<string | ArrayBuffer | Uint8Array<ArrayBuffer>>((resolve) => {
       ws = new WSContext({
         send(data: string | ArrayBuffer | Uint8Array<ArrayBuffer>, _options) {
+          logger.debug(`>>> Entering send(data=<${typeof data}>,_options=<${typeof _options}>)`, { "event.action": "send" });
           resolve(data)
+          logger.debug(`<<< Exiting send(data=<${typeof data}>,_options=<${typeof _options}>)`, { "event.action": "send" });
         },
       } as WSContextInit)
     })
@@ -108,7 +113,9 @@ describe('WSContext', () => {
     let data: string | ArrayBuffer | Uint8Array | null = null
     const wsContext = new WSContext({
       send(received, _options) {
+        logger.debug(`>>> Entering send(received=<${typeof received}>,_options=<${typeof _options}>)`, { "event.action": "send" });
         data = received
+        logger.debug(`<<< Exiting send(received=<${typeof received}>,_options=<${typeof _options}>)`, { "event.action": "send" });
       },
     } as WSContextInit)
 

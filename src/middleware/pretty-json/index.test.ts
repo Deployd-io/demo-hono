@@ -1,11 +1,13 @@
 import { Hono } from '../../hono'
 import { prettyJSON } from '.'
+const logger = console;
 
 describe('JSON pretty by Middleware', () => {
   it('Should return pretty JSON output', async () => {
     const app = new Hono()
     app.use('*', prettyJSON())
     app.get('/', (c) => {
+      logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
       return c.json({ message: 'Hono!' })
     })
 
@@ -78,11 +80,13 @@ describe('JSON pretty by Middleware', () => {
     const app = new Hono()
     app.use('*', prettyJSON({ force: true }))
     app.get('/problem', (c) => {
+      logger.debug(`>>> Entering GET_problem(c=<${typeof c}>)`, { "event.action": "GET_problem" });
       return c.newResponse(JSON.stringify({ type: 'about:blank', title: 'Bad Request' }), 400, {
         'Content-Type': 'application/problem+json',
       })
     })
     app.get('/jsonapi', (c) => {
+      logger.debug(`>>> Entering GET_jsonapi(c=<${typeof c}>)`, { "event.action": "GET_jsonapi" });
       return c.newResponse(JSON.stringify({ data: { id: '1', type: 'articles' } }), 200, {
         'Content-Type': 'application/vnd.api+json',
       })
@@ -108,6 +112,7 @@ describe('JSON pretty by Middleware', () => {
     app.use('*', prettyJSON({ force: true }))
     app.get('/text', (c) => c.text('{"message":"Hono!"}'))
     app.get('/json-seq', (c) => {
+      logger.debug(`>>> Entering GET_json_seq(c=<${typeof c}>)`, { "event.action": "GET_json_seq" });
       return c.body('{"message":"Hono!"}', 200, {
         'Content-Type': 'application/json-seq',
       })

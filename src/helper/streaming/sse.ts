@@ -2,6 +2,7 @@ import type { Context } from '../../context'
 import { HtmlEscapedCallbackPhase, resolveCallback } from '../../utils/html'
 import { StreamingApi } from '../../utils/stream'
 import { isOldBunVersion } from './utils'
+const logger = console;
 
 export interface SSEMessage {
   data: string | Promise<string>
@@ -13,13 +14,17 @@ export interface SSEMessage {
 export class SSEStreamingApi extends StreamingApi {
   constructor(writable: WritableStream, readable: ReadableStream) {
     super(writable, readable)
+    logger.debug(`>>> Entering constructor(writable=<${typeof writable}>,readable=<${typeof readable}>)`, { "event.action": "constructor" });
+    logger.debug(`<<< Exiting constructor(writable=<${typeof writable}>,readable=<${typeof readable}>)`, { "event.action": "constructor" });
   }
 
   async writeSSE(message: SSEMessage) {
+    logger.debug(`>>> Entering writeSSE(message=<${typeof message}>)`, { "event.action": "writeSSE" });
     const data = await resolveCallback(message.data, HtmlEscapedCallbackPhase.Stringify, false, {})
     const dataLines = (data as string)
       .split(/\r\n|\r|\n/)
       .map((line) => {
+        logger.debug(`writeSSE(message=<${typeof message}>): data → <${typeof data}>`, { "event.action": "writeSSE" });
         return `data: ${line}`
       })
       .join('\n')
@@ -42,6 +47,7 @@ export class SSEStreamingApi extends StreamingApi {
         .join('\n') + '\n\n'
 
     await this.write(sseData)
+    logger.debug(`<<< Exiting writeSSE(message=<${typeof message}>)`, { "event.action": "writeSSE" });
   }
 }
 
@@ -50,6 +56,7 @@ const run = async (
   cb: (stream: SSEStreamingApi) => Promise<void>,
   onError?: (e: Error, stream: SSEStreamingApi) => Promise<void>
 ): Promise<void> => {
+  logger.debug(`>>> Entering run(stream=<${typeof stream}>,cb=<${typeof cb}>,onError=<${typeof onError}>,stream=<${typeof stream}>)`, { "event.action": "run" });
   try {
     await cb(stream)
   } catch (e) {
@@ -66,6 +73,7 @@ const run = async (
   } finally {
     stream.close()
   }
+  logger.debug(`<<< Exiting run(stream=<${typeof stream}>,cb=<${typeof cb}>,onError=<${typeof onError}>,stream=<${typeof stream}>)`, { "event.action": "run" });
 }
 
 const contextStash: WeakMap<ReadableStream, Context> = new WeakMap<ReadableStream, Context>()
@@ -75,9 +83,11 @@ export const streamSSE = (
   cb: (stream: SSEStreamingApi) => Promise<void>,
   onError?: (e: Error, stream: SSEStreamingApi) => Promise<void>
 ): Response => {
+  logger.debug(`>>> Entering streamSSE(c=<${typeof c}>,cb=<${typeof cb}>,onError=<${typeof onError}>,stream=<<redacted>>)`, { "event.action": "streamSSE" });
   const { readable, writable } = new TransformStream()
   const stream = new SSEStreamingApi(writable, readable)
 
+  logger.debug(`streamSSE(c=<${typeof c}>,cb=<${typeof cb}>,onError=<${typeof onError}>,stream=<${typeof stream}>): stream → <${typeof stream}>`, { "event.action": "streamSSE" });
   // Until Bun v1.1.27, Bun didn't call cancel() on the ReadableStream for Response objects from Bun.serve()
   if (isOldBunVersion()) {
     c.req.raw.signal.addEventListener('abort', () => {

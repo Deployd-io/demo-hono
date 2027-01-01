@@ -5,6 +5,7 @@ import type {
   ApiGatewayRequestContextV2,
   ALBRequestContext,
 } from './types'
+const logger = console;
 
 type LambdaRequestContext =
   | ApiGatewayRequestContext
@@ -43,6 +44,7 @@ type Env = {
  * ```
  */
 export const getConnInfo: GetConnInfo = (c: Context<Env>) => {
+  logger.debug(`>>> Entering getConnInfo(c=<${typeof c}>)`, { "event.action": "getConnInfo" });
   const requestContext = c.env.requestContext
 
   let address: string | undefined
@@ -59,8 +61,10 @@ export const getConnInfo: GetConnInfo = (c: Context<Env>) => {
   else {
     const xff = c.req.header('x-forwarded-for')
     if (xff) {
+      logger.debug(`getConnInfo(c=<${typeof c}>): xff → <${typeof xff}>`, { "event.action": "getConnInfo" });
       const ips = xff.split(',')
       // ALB appends the real client IP to the end of the header
+      logger.debug(`getConnInfo(c=<${typeof c}>): ips → <${typeof ips}>`, { "event.action": "getConnInfo" });
       address = ips[ips.length - 1].trim()
     }
   }
@@ -70,4 +74,5 @@ export const getConnInfo: GetConnInfo = (c: Context<Env>) => {
       address,
     },
   }
+  logger.debug(`<<< Exiting getConnInfo(c=<${typeof c}>)`, { "event.action": "getConnInfo" });
 }

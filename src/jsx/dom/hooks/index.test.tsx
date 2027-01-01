@@ -2,6 +2,7 @@
 import { JSDOM } from 'jsdom'
 import { render, useCallback, useState } from '..'
 import { useActionState, useFormStatus, useOptimistic } from '.'
+const logger = console;
 
 describe('Hooks', () => {
   beforeAll(() => {
@@ -32,7 +33,9 @@ describe('Hooks', () => {
       const action = vi.fn().mockReturnValue('updated')
 
       const App = () => {
+        logger.debug('>>> Entering App()', { "event.action": "App" });
         const [state, formAction] = useActionState(action, 'initial')
+        logger.debug('<<< Exiting App()', { "event.action": "App" });
         return (
           <>
             <div>{state}</div>
@@ -79,13 +82,17 @@ describe('Hooks', () => {
       const formPromise = new Promise<void>((r) => (formResolve = r))
       let status: ReturnType<typeof useFormStatus> | undefined
       const Status = () => {
+        logger.debug('>>> Entering Status()', { "event.action": "Status" });
         status = useFormStatus()
+        logger.debug('<<< Exiting Status()', { "event.action": "Status" });
         return null
       }
       const App = () => {
         const [, setCount] = useState(0)
         const action = useCallback(() => {
+          logger.debug('>>> Entering App useCallback()');
           setCount((count) => count + 1)
+          logger.debug('<<< Exiting App useCallback()');
           return formPromise
         }, [])
         return (
