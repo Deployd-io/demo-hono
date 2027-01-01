@@ -16,6 +16,7 @@ import {
   isIPv4MappedIPv6,
   INVALID_IP_ADDRESS_ERROR_CODE,
 } from '../../utils/ipaddr'
+const logger = console;
 
 /**
  * Function to get IP Address
@@ -51,14 +52,17 @@ const parseCidrPrefix = (rule: string, prefix: string, max: number): number => {
 const buildMatcher = (
   rules: IPRestrictionRule[]
 ): ((addr: { addr: string; type: AddressType; isIPv4: boolean }) => boolean) => {
+  logger.debug(`>>> Entering buildMatcher(rules=<${typeof rules}>)`, { "event.action": "buildMatcher" });
   const functionRules: IPRestrictionRuleFunction[] = []
   const staticRules: Set<string> = new Set()
   const staticIPv4Rules: Set<bigint> = new Set()
   const staticIPv6Rules: Set<bigint> = new Set()
   const cidrRules: [boolean, bigint, bigint][] = []
   const registerStaticRule = (rule: string): void => {
+    logger.debug(`>>> Entering registerStaticRule(rule=<${typeof rule}>)`, { "event.action": "registerStaticRule" });
     const type = distinctRemoteAddr(rule)
     if (type === undefined) {
+      logger.debug(`registerStaticRule(rule=<${typeof rule}>): type → ${type}`, { "event.action": "registerStaticRule" });
       throw new TypeError(`Invalid rule: ${rule}`)
     }
     if (type === 'IPv4') {
@@ -73,9 +77,11 @@ const buildMatcher = (
       staticRules.add(ipv6Addr)
       staticIPv6Rules.add(ipv6binary)
       if (isIPv4MappedIPv6(ipv6binary)) {
+        logger.debug(`registerStaticRule(rule=<${typeof rule}>): ipv6binary → <${typeof ipv6binary}>`, { "event.action": "registerStaticRule" });
         staticRules.add(ipv6Addr.substring(7)) // remove ::ffff: prefix
         staticIPv4Rules.add(convertIPv4MappedIPv6ToIPv4(ipv6binary))
       }
+      logger.debug(`<<< Exiting registerStaticRule(rule=<${typeof rule}>)`, { "event.action": "registerStaticRule" });
     }
   }
 
@@ -88,21 +94,26 @@ const buildMatcher = (
       if (IS_CIDR_NOTATION_REGEX.test(rule)) {
         const separatedRule = rule.split('/')
 
+        logger.debug(`buildMatcher(rules=<${typeof rules}>): separatedRule → <${typeof separatedRule}>`, { "event.action": "buildMatcher" });
         const addrStr = separatedRule[0]
         const type = distinctRemoteAddr(addrStr)
         if (type === undefined) {
+          logger.debug(`buildMatcher(rules=<${typeof rules}>): type → ${type}`, { "event.action": "buildMatcher" });
           throw new TypeError(`Invalid rule: ${rule}`)
         }
 
         let isIPv4 = type === 'IPv4'
+        logger.debug(`buildMatcher(rules=<${typeof rules}>): isIPv4 → ${isIPv4}`, { "event.action": "buildMatcher" });
         let prefix = parseCidrPrefix(rule, separatedRule[1], isIPv4 ? 32 : 128)
 
+        logger.debug(`buildMatcher(rules=<${typeof rules}>): prefix → <${typeof prefix}>`, { "event.action": "buildMatcher" });
         if (isIPv4 ? prefix === 32 : prefix === 128) {
           // this rule is a static rule
           rule = addrStr
         } else {
           let addr = (isIPv4 ? convertIPv4ToBinary : convertIPv6ToBinary)(addrStr)
           if (type === 'IPv6' && isIPv4MappedIPv6(addr) && prefix >= 96) {
+            logger.debug(`buildMatcher(rules=<${typeof rules}>): addr → <${typeof addr}>`, { "event.action": "buildMatcher" });
             isIPv4 = true
             addr = convertIPv4MappedIPv6ToIPv4(addr)
             prefix -= 96
@@ -110,6 +121,7 @@ const buildMatcher = (
 
           const mask = ((1n << BigInt(prefix)) - 1n) << BigInt((isIPv4 ? 32 : 128) - prefix)
 
+          logger.debug(`buildMatcher(rules=<${typeof rules}>): mask → <${typeof mask}>`, { "event.action": "buildMatcher" });
           cidrRules.push([isIPv4, addr & mask, mask] as [boolean, bigint, bigint])
           continue
         }
@@ -162,6 +174,7 @@ const buildMatcher = (
         return true
       }
     }
+    logger.debug(`<<< Exiting buildMatcher(rules=<${typeof rules}>)`, { "event.action": "buildMatcher" });
     return false
   }
 }
@@ -223,11 +236,13 @@ export const ipRestriction = (
     c: Context
   ) => Response | Promise<Response>
 ): MiddlewareHandler => {
+  logger.debug(`>>> Entering ipRestriction(getIP=<${typeof getIP}>,denyList=<${typeof denyList}>,onError=<${typeof onError}>)`, { "event.action": "ipRestriction" });
   const allowLength = allowList.length
 
   const denyMatcher = buildMatcher(denyList)
   const allowMatcher = buildMatcher(allowList)
 
+  logger.debug(`ipRestriction(getIP=<${typeof getIP}>,denyList=<${typeof denyList}>,onError=<${typeof onError}>): denyMatcher → <${typeof denyMatcher}>`, { "event.action": "ipRestriction" });
   const blockError = (c: Context): HTTPException =>
     new HTTPException(403, {
       res: c.text('Forbidden', {
@@ -235,6 +250,7 @@ export const ipRestriction = (
       }),
     })
 
+  logger.debug(`ipRestriction(getIP=<${typeof getIP}>,denyList=<${typeof denyList}>,onError=<${typeof onError}>): allowMatcher → <${typeof allowMatcher}>`, { "event.action": "ipRestriction" });
   return async function ipRestriction(c, next) {
     const connInfo = getIP(c)
     const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
@@ -257,6 +273,7 @@ export const ipRestriction = (
         return await next()
       }
     } catch (e) {
+      logger.error(`Exception in ipRestriction(getIP=<${typeof getIP}>,denyList=<${typeof denyList}>,onError=<${typeof onError}>): <${e instanceof Error ? e.name : typeof e}>`); console.error(`Exception in ipRestriction(c=<${typeof c}>,next=<${typeof next}>): <${e instanceof Error ? e.name : typeof e}>`, { "event.action": "ipRestriction", "event.category": "process" });
       if (
         e instanceof TypeError &&
         (e as InvalidIPAddressError).code === INVALID_IP_ADDRESS_ERROR_CODE
@@ -273,6 +290,7 @@ export const ipRestriction = (
       if (onError) {
         return await onError({ addr, type }, c)
       }
+      logger.debug(`<<< Exiting ipRestriction(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "ipRestriction" });
       throw blockError(c)
     }
   }

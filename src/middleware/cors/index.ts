@@ -5,6 +5,7 @@
 
 import type { Context } from '../../context'
 import type { MiddlewareHandler } from '../../types'
+const logger = console;
 
 type CORSOptions = {
   origin?:
@@ -61,6 +62,7 @@ type CORSOptions = {
  * ```
  */
 export const cors = (options?: CORSOptions): MiddlewareHandler => {
+  logger.debug(`>>> Entering cors(options=<redacted>)`, { "event.action": "cors" });
   const opts = {
     origin: '*',
     allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH', 'QUERY'],
@@ -74,6 +76,8 @@ export const cors = (options?: CORSOptions): MiddlewareHandler => {
 
   const findAllowOrigin = ((optsOrigin) => {
     if (typeof optsOrigin === 'string') {
+      logger.debug(`cors(options=<redacted>): exposeHeadersStr → <${typeof exposeHeadersStr}>`, { "event.action": "cors" });
+      logger.debug(`cors(options=<redacted>): allowHeadersStr → <${typeof allowHeadersStr}>`, { "event.action": "cors" });
       if (optsOrigin === '*') {
         return () => optsOrigin
       } else {
@@ -96,10 +100,14 @@ export const cors = (options?: CORSOptions): MiddlewareHandler => {
       return () => ''
     }
   })(opts.allowMethods)
+  logger.debug(`cors(options=<redacted>): findAllowMethods → <${typeof findAllowMethods}>`, { "event.action": "cors" });
 
+  logger.debug(`<<< Exiting cors(options=<redacted>)`, { "event.action": "cors" });
   return async function cors(c, next) {
     function set(key: string, value: string) {
+      logger.debug(`>>> Entering set(key=<${typeof key}>,value=<${typeof value}>)`, { "event.action": "set" });
       c.res.headers.set(key, value)
+      logger.debug(`<<< Exiting set(key=<${typeof key}>,value=<${typeof value}>)`, { "event.action": "set" });
     }
 
     const allowOrigin = await findAllowOrigin(c.req.header('origin') || '', c)

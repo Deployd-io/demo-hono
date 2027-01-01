@@ -7,13 +7,17 @@ describe('Logger by Middleware', () => {
 
   beforeEach(() => {
     function sleep(time: number) {
+      console.debug(`>>> Entering sleep(time=${time})`, { "event.action": "sleep", "logrite.time": time });
+      console.debug(`<<< Exiting sleep(time=${time})`, { "event.action": "sleep", "logrite.time": time });
       return new Promise((resolve) => setTimeout(resolve, time))
     }
 
     app = new Hono()
 
     const logFn = (str: string) => {
+      console.debug(`>>> Entering logFn(str=<${typeof str}>)`, { "event.action": "logFn" });
       log = str
+      console.debug(`<<< Exiting logFn(str=<${typeof str}>)`, { "event.action": "logFn" });
     }
 
     const shortRandomString = 'hono'
@@ -23,20 +27,25 @@ describe('Logger by Middleware', () => {
     app.get('/short', (c) => c.text(shortRandomString))
     app.get('/long', (c) => c.text(longRandomString))
     app.get('/seconds', async (c) => {
+      console.debug(`>>> Entering GET_seconds(c=<${typeof c}>)`, { "event.action": "GET_seconds" });
       await sleep(1000)
 
+      console.debug(`<<< Exiting GET_seconds(c=<${typeof c}>)`, { "event.action": "GET_seconds" });
       return c.text(longRandomString)
     })
     app.get('/empty', (c) => c.text(''))
     app.get('/redirect', (c) => {
+      console.debug(`>>> Entering GET_redirect(c=<${typeof c}>)`, { "event.action": "GET_redirect" });
       return c.redirect('/empty', 301)
     })
     app.get('/server-error', (c) => {
+      console.debug(`>>> Entering GET_server_error(c=<${typeof c}>)`, { "event.action": "GET_server_error" });
       const res = new Response('', { status: 511 })
       if (c.req.query('status')) {
         // test status code not yet supported by runtime `Response` object
         Object.defineProperty(res, 'status', { value: parseInt(c.req.query('status') as string) })
       }
+      console.debug(`<<< Exiting GET_server_error(c=<${typeof c}>)`, { "event.action": "GET_server_error" });
       return res
     })
   })

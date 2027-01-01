@@ -10,6 +10,7 @@ import { html, raw } from '../helper/html'
 import type { HtmlEscapedString, StringBuffer, HtmlEscaped } from '../utils/html'
 import { escapeToBuffer, stringBufferToString } from '../utils/html'
 import { isValidAttributeName, styleObjectForEach } from './utils'
+const logger = console;
 
 export { html as jsxTemplate }
 
@@ -17,6 +18,7 @@ export const jsxAttr = (
   key: string,
   v: string | Promise<string> | Record<string, string | number | null | undefined | boolean>
 ): HtmlEscapedString | Promise<HtmlEscapedString> => {
+  logger.debug(`>>> Entering jsxAttr(key=<${typeof key}>,v=<${typeof v}>)`, { "event.action": "jsxAttr" });
   if (!isValidAttributeName(key)) {
     return raw('')
   }
@@ -24,6 +26,7 @@ export const jsxAttr = (
   if (key === 'style' && typeof v === 'object') {
     // object to style strings
     let styleStr = ''
+    logger.debug(`jsxAttr(key=<${typeof key}>,v=<${typeof v}>): styleStr → <${typeof styleStr}>`, { "event.action": "jsxAttr" });
     styleObjectForEach(v as Record<string, string | number>, (property, value) => {
       if (value != null) {
         styleStr += `${styleStr ? ';' : ''}${property}:${value}`
@@ -45,6 +48,7 @@ export const jsxAttr = (
     buffer[0] += '"'
   }
 
+  logger.debug(`<<< Exiting jsxAttr(key=<${typeof key}>,v=<${typeof v}>)`, { "event.action": "jsxAttr" });
   return buffer.length === 1 ? raw(buffer[0]) : stringBufferToString(buffer, undefined)
 }
 

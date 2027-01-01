@@ -3,6 +3,7 @@ import { METHOD_NAME_ALL } from '../../router'
 import type { Pattern } from '../../utils/url'
 import { getPattern, splitPath, splitRoutingPath } from '../../utils/url'
 import { createNullObject } from '../utils'
+const logger = console;
 
 type HandlerSet<T> = {
   handler: T
@@ -26,12 +27,15 @@ export class Node<T> {
   #params: Record<string, string> = emptyParams
 
   insert(method: string, path: string, handler: T): void {
+    logger.debug(`>>> Entering insert(method=${method},path=<${typeof path}>,handler=<${typeof handler}>)`, { "event.action": "insert", "logrite.method": method });
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     let curNode: Node<T> = this
     const parts = splitRoutingPath(path)
 
+    logger.debug(`insert(method=${method},path=<${typeof path}>,handler=<${typeof handler}>): parts → <${typeof parts}>`, { "event.action": "insert", "logrite.method": method });
     const possibleKeys = new Set<string>()
 
+    logger.debug(`insert(method=${method},path=<${typeof path}>,handler=<${typeof handler}>): possibleKeys → <${typeof possibleKeys}>`, { "event.action": "insert", "logrite.method": method });
     let i = 0
     for (const p of parts) {
       const nextP = parts[++i]
@@ -40,9 +44,11 @@ export class Node<T> {
         (nextP === undefined && p && p.indexOf('*') === p.length - 1 ? p : null)
       const isParam = Array.isArray(pattern)
       const key = isParam ? pattern[0] : pattern || p
+      logger.debug(`insert(method=${method},path=<${typeof path}>,handler=<${typeof handler}>): isParam → <${typeof isParam}>`, { "event.action": "insert", "logrite.method": method });
 
       const child = (curNode.#children[key] ||= new Node())
       if (pattern && !child.#pattern) {
+        logger.debug(`insert(method=${method},path=<${typeof path}>,handler=<${typeof handler}>): child → <${typeof child}>`, { "event.action": "insert", "logrite.method": method });
         child.#pattern = pattern
         curNode.#patterns.push(child)
       }
@@ -50,6 +56,7 @@ export class Node<T> {
       if (isParam) {
         possibleKeys.add(pattern[1])
       }
+      logger.debug(`<<< Exiting insert(method=${method},path=<${typeof path}>,handler=<${typeof handler}>)`, { "event.action": "insert", "logrite.method": method });
     }
 
     curNode.#methods.push({
@@ -68,6 +75,7 @@ export class Node<T> {
     nodeParams: Record<string, string>,
     params?: Record<string, string>
   ): void {
+    logger.debug(`>>> Entering pushHandlerSets(handlerSets=<${typeof handlerSets}>,node=<${typeof node}>,method=${method},nodeParams=<${typeof nodeParams}>,params=<${typeof params}>)`, { "event.action": "pushHandlerSets", "logrite.method": method });
     for (let i = 0, len = node.#methods.length; i < len; i++) {
       const m = node.#methods[i]
       const handlerSet = (m[method] || m[METHOD_NAME_ALL]) as HandlerParamsSet<T>
@@ -79,11 +87,13 @@ export class Node<T> {
           handlerSet.params[key] =
             params?.[key] && !i ? params[key] : (nodeParams[key] ?? params?.[key])
         }
+        logger.debug(`<<< Exiting pushHandlerSets(handlerSets=<${typeof handlerSets}>,node=<${typeof node}>,method=${method},nodeParams=<${typeof nodeParams}>,params=<${typeof params}>)`, { "event.action": "pushHandlerSets", "logrite.method": method });
       }
     }
   }
 
   search(method: string, path: string): [[T, Params][]] {
+    logger.debug(`>>> Entering search(method=${method},path=<${typeof path}>)`, { "event.action": "search", "logrite.method": method });
     const handlerSets: HandlerParamsSet<T>[] = []
     this.#params = emptyParams
 
@@ -92,6 +102,7 @@ export class Node<T> {
     let curNodes = [curNode]
     const parts = splitPath(path)
     const curNodesQueue: Node<T>[][] = []
+    logger.debug(`search(method=${method},path=<${typeof path}>): parts → <${typeof parts}>`, { "event.action": "search", "logrite.method": method });
 
     const len = parts.length
     let partOffsets: number[] | null = null
@@ -212,6 +223,7 @@ export class Node<T> {
       })
     }
 
+    logger.debug(`<<< Exiting search(method=${method},path=<${typeof path}>)`, { "event.action": "search", "logrite.method": method });
     return [handlerSets.map(({ handler, params }) => [handler, params] as [T, Params])]
   }
 }

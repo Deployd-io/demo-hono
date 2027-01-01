@@ -9,6 +9,7 @@ import { stream, streamSSE } from '../../src/helper/streaming'
 import { basicAuth } from '../../src/middleware/basic-auth'
 import { compress } from '../../src/middleware/compress'
 import { jwt } from '../../src/middleware/jwt'
+const logger = console;
 
 // Test only minimal patterns.
 // See <https://github.com/honojs/node-server> for more tests and information.
@@ -273,24 +274,31 @@ describe('Buffers', () => {
 })
 
 function createAgent(app: Hono) {
+  logger.debug(`>>> Entering createAgent(app=<${typeof app}>)`, { "event.action": "createAgent" });
   const server = createAdaptorServer(app)
   const listening = once(server.listen(), 'listening')
 
+  logger.debug(`<<< Exiting createAgent(app=<${typeof app}>)`, { "event.action": "createAgent" });
   return {
     async get(path: string, init?: RequestInit) {
+      logger.debug(`>>> Entering get(path=<${typeof path}>,init=<${typeof init}>)`, { "event.action": "get" });
       await listening
       const url = new URL(path, getOrigin())
+      logger.debug(`<<< Exiting get(path=<${typeof path}>,init=<${typeof init}>)`, { "event.action": "get" });
       return fetch(url, init)
     },
   }
 
   function getOrigin(): string {
+    logger.debug('>>> Entering getOrigin()', { "event.action": "getOrigin" });
     let address = server.address()
 
     if (typeof address === 'object') {
       address = address?.port ? `http://localhost:${address.port}` : 'http://localhost'
+      logger.debug(`getOrigin(): address → <redacted>`, { "event.action": "getOrigin" });
     }
 
+    logger.debug('<<< Exiting getOrigin()', { "event.action": "getOrigin" });
     return address
   }
 }

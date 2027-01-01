@@ -5,9 +5,13 @@ import { Hono } from '../../hono'
 import type { FC } from '../../jsx'
 import { Suspense } from '../../jsx/streaming'
 import { jsxRenderer, useRequestContext } from '.'
+const logger = console;
 
 const RequestUrl: FC = () => {
+  logger.debug('>>> Entering RequestUrl()', { "event.action": "RequestUrl" });
   const c = useRequestContext()
+  logger.debug(`RequestUrl(): c → <${typeof c}>`, { "event.action": "RequestUrl" });
+  logger.debug('<<< Exiting RequestUrl()', { "event.action": "RequestUrl" });
   return html`${c.req.url}`
 }
 
@@ -238,7 +242,9 @@ describe('JSX renderer', () => {
       )
     )
     const AsyncComponent = async () => {
+      logger.debug('>>> Entering AsyncComponent()', { "event.action": "AsyncComponent" });
       const c = useRequestContext()
+      logger.debug('<<< Exiting AsyncComponent()', { "event.action": "AsyncComponent" });
       return <p>Hello {c.req.query('name')}!</p>
     }
     app.get('/', (c) =>

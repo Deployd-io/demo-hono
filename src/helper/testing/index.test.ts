@@ -1,5 +1,6 @@
 import { Hono } from '../../hono'
 import { testClient } from '.'
+const logger = console;
 
 describe('hono testClient', () => {
   it('Should return the correct search result', async () => {
@@ -11,6 +12,7 @@ describe('hono testClient', () => {
   it('Should return the correct environment variables value', async () => {
     type Bindings = { hello: string }
     const app = new Hono<{ Bindings: Bindings }>().get('/search', (c) => {
+      logger.debug(`>>> Entering GET_search(c=<${typeof c}>)`, { "event.action": "GET_search" });
       return c.json({ hello: c.env.hello })
     })
     const res = await testClient(app, { hello: 'world' }).search.$get()

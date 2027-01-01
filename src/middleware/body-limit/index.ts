@@ -6,6 +6,7 @@
 import type { Context } from '../../context'
 import { HTTPException } from '../../http-exception'
 import type { MiddlewareHandler } from '../../types'
+const logger = console;
 
 const ERROR_MESSAGE = 'Payload Too Large'
 
@@ -48,6 +49,7 @@ type BodyLimitOptions = {
  * ```
  */
 export const bodyLimit = (options: BodyLimitOptions): MiddlewareHandler => {
+  logger.debug(`>>> Entering bodyLimit(options=<${typeof options}>)`, { "event.action": "bodyLimit" });
   const onError: OnError =
     options.onError ||
     (() => {
@@ -58,6 +60,7 @@ export const bodyLimit = (options: BodyLimitOptions): MiddlewareHandler => {
     })
   const maxSize = options.maxSize
 
+  logger.debug(`<<< Exiting bodyLimit(options=<${typeof options}>)`, { "event.action": "bodyLimit" });
   return async function bodyLimit(c, next) {
     if (!c.req.raw.body) {
       // maybe GET or HEAD request
@@ -96,10 +99,12 @@ export const bodyLimit = (options: BodyLimitOptions): MiddlewareHandler => {
     const requestInit: RequestInit & { duplex: 'half' } = {
       body: new ReadableStream({
         start(controller) {
+          logger.debug(`>>> Entering start(controller=<${typeof controller}>)`, { "event.action": "start" });
           for (const chunk of chunks) {
             controller.enqueue(chunk)
           }
           controller.close()
+          logger.debug(`<<< Exiting start(controller=<${typeof controller}>)`, { "event.action": "start" });
         },
       }),
       duplex: 'half',

@@ -7,6 +7,7 @@
 import type { Context } from '../../context'
 import type { MiddlewareHandler, TypedResponse } from '../../types'
 import type { StatusCode } from '../../utils/http-status'
+const logger = console;
 
 /**
  * WebSocket Event Listeners type
@@ -70,13 +71,19 @@ export interface SendOptions {
 export class WSContext<T = unknown> {
   #init: WSContextInit<T>
   constructor(init: WSContextInit<T>) {
+    logger.debug(`>>> Entering constructor(init=<${typeof init}>)`, { "event.action": "constructor" });
     this.#init = init
     this.raw = init.raw
+    logger.debug(`constructor(init=<${typeof init}>): this.raw → <${typeof this.raw}>`, { "event.action": "constructor" });
     this.url = init.url ? new URL(init.url) : null
     this.protocol = init.protocol ?? null
+    logger.debug(`constructor(init=<${typeof init}>): this.protocol → <${typeof this.protocol}>`, { "event.action": "constructor" });
+    logger.debug(`<<< Exiting constructor(init=<${typeof init}>)`, { "event.action": "constructor" });
   }
   send(source: string | ArrayBuffer | Uint8Array<ArrayBuffer>, options?: SendOptions): void {
+    logger.debug(`>>> Entering send(source=<${typeof source}>,options=<${typeof options}>)`, { "event.action": "send" });
     this.#init.send(source, options ?? {})
+    logger.debug(`<<< Exiting send(source=<${typeof source}>,options=<${typeof options}>)`, { "event.action": "send" });
   }
   raw?: T
   binaryType: BinaryType = 'arraybuffer'
@@ -86,13 +93,17 @@ export class WSContext<T = unknown> {
   url: URL | null
   protocol: string | null
   close(code?: number, reason?: string) {
+    logger.debug(`>>> Entering close(code=${code},reason=<${typeof reason}>)`, { "event.action": "close", "logrite.code": code });
     this.#init.close(code, reason)
+    logger.debug(`<<< Exiting close(code=${code},reason=<${typeof reason}>)`, { "event.action": "close", "logrite.code": code });
   }
 }
 
 export type WSMessageReceive = string | Blob | ArrayBufferLike
 
 export const createWSMessageEvent = (source: WSMessageReceive): MessageEvent<WSMessageReceive> => {
+  logger.debug(`>>> Entering createWSMessageEvent(source=<${typeof source}>)`, { "event.action": "createWSMessageEvent" });
+  logger.debug(`<<< Exiting createWSMessageEvent(source=<${typeof source}>)`, { "event.action": "createWSMessageEvent" });
   return new MessageEvent<WSMessageReceive>('message', {
     data: source,
   })
@@ -119,12 +130,14 @@ export const defineWebSocketHelper = <T = unknown, U = any>(
     if (typeof args[0] === 'function') {
       const [createEvents, options] = args
       return async function upgradeWebSocket(c, next) {
+        logger.debug(`>>> Entering upgradeWebSocket(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "upgradeWebSocket" });
         const events = await createEvents(c)
         const result = await handler(c, events, options as U)
         if (result) {
           return result
         }
         await next()
+        logger.debug(`<<< Exiting upgradeWebSocket(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "upgradeWebSocket" });
       }
     } else {
       const [c, events, options] = args as [c: Context, events: WSEvents<T>, options?: U]

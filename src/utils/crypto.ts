@@ -4,6 +4,7 @@
  */
 
 import type { JSONValue } from './types'
+const logger = console;
 
 type Algorithm = {
   name: string
@@ -13,20 +14,31 @@ type Algorithm = {
 type Data = string | boolean | number | JSONValue | ArrayBufferView | ArrayBuffer
 
 export const sha256 = async (data: Data): Promise<string | null> => {
+  logger.debug(`>>> Entering sha256(data=<${typeof data}>)`, { "event.action": "sha256" });
   const algorithm: Algorithm = { name: 'SHA-256', alias: 'sha256' }
   const hash = await createHash(data, algorithm)
+  logger.debug(`sha256(data=<${typeof data}>): hash → <redacted>`, { "event.action": "sha256" });
+  logger.debug(`<<< Exiting sha256(data=<${typeof data}>)`, { "event.action": "sha256" });
   return hash
 }
 
 export const sha1 = async (data: Data): Promise<string | null> => {
+  logger.debug(`>>> Entering sha1(data=<${typeof data}>)`, { "event.action": "sha1" });
   const algorithm: Algorithm = { name: 'SHA-1', alias: 'sha1' }
   const hash = await createHash(data, algorithm)
+  logger.debug(`sha1(data=<${typeof data}>): hash → <redacted>`, { "event.action": "sha1" });
+  logger.debug(`<<< Exiting sha1(data=<${typeof data}>)`, { "event.action": "sha1" });
+  logger.debug(`>>> Entering createHash(data=<${typeof data}>,algorithm=<${typeof algorithm}>)`, { "event.action": "createHash" });
+  logger.debug(`<<< Exiting createHash(data=<${typeof data}>,algorithm=<${typeof algorithm}>)`, { "event.action": "createHash" });
   return hash
 }
 
 export const md5 = async (data: Data): Promise<string | null> => {
+  logger.debug(`>>> Entering md5(data=<${typeof data}>)`, { "event.action": "md5" });
   const algorithm: Algorithm = { name: 'MD5', alias: 'md5' }
   const hash = await createHash(data, algorithm)
+  logger.debug(`md5(data=<${typeof data}>): hash → <redacted>`, { "event.action": "md5" });
+  logger.debug(`<<< Exiting md5(data=<${typeof data}>)`, { "event.action": "md5" });
   return hash
 }
 

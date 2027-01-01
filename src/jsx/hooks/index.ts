@@ -2,6 +2,7 @@ import type { JSX } from '../base'
 import { DOM_STASH } from '../constants'
 import { buildDataStack, update } from '../dom/render'
 import type { Context, Node, NodeObject, PendingType, UpdateHook } from '../dom/render'
+const logger = console;
 
 type UpdateStateFunction<T> = (newState: T | ((currentState: T) => T)) => void
 
@@ -41,6 +42,7 @@ let viewTransitionState:
   | undefined = undefined
 
 const documentStartViewTransition: (cb: () => void) => { finished: Promise<void> } = (cb) => {
+  logger.debug(`>>> Entering isDepsChanged(prevDeps=<<redacted>>,deps=<<redacted>>)`, { "event.action": "isDepsChanged" });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   if ((document as any)?.startViewTransition) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -57,8 +59,10 @@ const viewTransitionHook = (
   node: Node,
   cb: (context: Context) => void
 ): Promise<void> => {
+  logger.debug(`>>> Entering viewTransitionHook(context=<${typeof context}>,node=<${typeof node}>,cb=<${typeof cb}>)`, { "event.action": "viewTransitionHook" });
   const state: [boolean, boolean] = [true, false]
   let lastVC = node.vC
+  logger.debug(`<<< Exiting viewTransitionHook(context=<${typeof context}>,node=<${typeof node}>,cb=<${typeof cb}>)`, { "event.action": "viewTransitionHook" });
   return documentStartViewTransition(() => {
     if (lastVC === node.vC) {
       viewTransitionState = state
@@ -77,6 +81,7 @@ const viewTransitionHook = (
 }
 
 export const startViewTransition = (callback: () => void): void => {
+  logger.debug(`>>> Entering startViewTransition(callback=<${typeof callback}>)`, { "event.action": "startViewTransition" });
   updateHook = viewTransitionHook
 
   try {
@@ -84,29 +89,36 @@ export const startViewTransition = (callback: () => void): void => {
   } finally {
     updateHook = undefined
   }
+  logger.debug(`<<< Exiting startViewTransition(callback=<${typeof callback}>)`, { "event.action": "startViewTransition" });
 }
 
 export const useViewTransition = (): [boolean, (callback: () => void) => void] => {
+  logger.debug('>>> Entering useViewTransition()', { "event.action": "useViewTransition" });
   const buildData = buildDataStack.at(-1) as [Context, NodeObject]
   if (!buildData) {
+    logger.debug(`useViewTransition(): buildData → <${typeof buildData}>`, { "event.action": "useViewTransition" });
     return [false, () => {}]
   }
 
   if (viewTransitionState) {
     viewTransitionState[1] = true
   }
+  logger.debug('<<< Exiting useViewTransition()', { "event.action": "useViewTransition" });
   return [!!viewTransitionState?.[0], startViewTransition]
 }
 
 // PendingType is defined in "../dom/render", 3 is used for useDeferredValue
 const pendingStack: [PendingType | 3, Promise<void>][] = []
 const runCallback = (type: PendingType, callback: Function): void => {
+  logger.debug(`>>> Entering runCallback(type=${type},callback=<${typeof callback}>)`, { "event.action": "runCallback", "logrite.type": type });
   let resolve: (() => void) | undefined
   const promise = new Promise<void>((r) => (resolve = r))
   pendingStack.push([type, promise])
   try {
+    logger.debug(`runCallback(type=${type},callback=<${typeof callback}>): promise → <${typeof promise}>`, { "event.action": "runCallback", "logrite.type": type });
     const res = callback()
     if (res instanceof Promise) {
+      logger.debug(`runCallback(type=${type},callback=<${typeof callback}>): res → <${typeof res}>`, { "event.action": "runCallback", "logrite.type": type });
       res.then(resolve, resolve)
     } else {
       resolve!()
@@ -114,18 +126,25 @@ const runCallback = (type: PendingType, callback: Function): void => {
   } finally {
     pendingStack.pop()
   }
+  logger.debug(`<<< Exiting runCallback(type=${type},callback=<${typeof callback}>)`, { "event.action": "runCallback", "logrite.type": type });
 }
 
 export const startTransition = (callback: () => void): void => {
+  logger.debug(`>>> Entering startTransition(callback=<${typeof callback}>)`, { "event.action": "startTransition" });
   runCallback(1, callback)
+  logger.debug(`<<< Exiting startTransition(callback=<${typeof callback}>)`, { "event.action": "startTransition" });
 }
 const startTransitionHook = (callback: () => void | Promise<void>): void => {
+  logger.debug(`>>> Entering startTransitionHook(callback=<${typeof callback}>)`, { "event.action": "startTransitionHook" });
   runCallback(2, callback)
+  logger.debug(`<<< Exiting startTransitionHook(callback=<${typeof callback}>)`, { "event.action": "startTransitionHook" });
 }
 
 export const useTransition = (): [boolean, (callback: () => void | Promise<void>) => void] => {
+  logger.debug('>>> Entering useTransition()', { "event.action": "useTransition" });
   const buildData = buildDataStack.at(-1) as [Context, NodeObject]
   if (!buildData) {
+    logger.debug(`useTransition(): buildData → <${typeof buildData}>`, { "event.action": "useTransition" });
     return [false, () => {}]
   }
 
@@ -141,6 +160,7 @@ export const useTransition = (): [boolean, (callback: () => void | Promise<void>
         let res = callback()
         if (res instanceof Promise) {
           res = res.catch((e) => {
+            logger.error('Exception in useTransition()', { "event.action": "useTransition", "event.category": "process" });
             setError([e])
           })
         }
@@ -151,6 +171,7 @@ export const useTransition = (): [boolean, (callback: () => void | Promise<void>
   )
 
   const [context] = buildData
+  logger.debug('<<< Exiting useTransition()', { "event.action": "useTransition" });
   return [context[0] === 2, startTransitionLocalHook]
 }
 
@@ -223,6 +244,7 @@ export const useState: UseStateType = <T>(
             const lastVC = node.vC
 
             const addUpdateTask = () => {
+              logger.debug('>>> Entering addUpdateTask()', { "event.action": "addUpdateTask" });
               setTimeout(() => {
                 // return if `node` is rerendered after current transition
                 if (lastVC !== node.vC) {
@@ -230,6 +252,7 @@ export const useState: UseStateType = <T>(
                 }
                 update([pendingType === 3 ? 1 : 0, false, localUpdateHook as UpdateHook], node)
               })
+              logger.debug('<<< Exiting addUpdateTask()', { "event.action": "addUpdateTask" });
             }
 
             requestAnimationFrame(addUpdateTask)
@@ -262,8 +285,10 @@ const useEffectCommon = (
   effect: () => void | (() => void),
   deps?: readonly unknown[]
 ): void => {
+  logger.debug(`>>> Entering useEffectCommon(index=${index},effect=<${typeof effect}>,deps=<${typeof deps}>)`, { "event.action": "useEffectCommon", "logrite.index": index });
   const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
   if (!buildData) {
+    logger.debug(`useEffectCommon(index=${index},effect=<${typeof effect}>,deps=<${typeof deps}>): buildData → <${typeof buildData}>`, { "event.action": "useEffectCommon", "logrite.index": index });
     return
   }
   const [, node] = buildData
@@ -271,19 +296,23 @@ const useEffectCommon = (
   const effectDepsArray = (node[DOM_STASH][1][STASH_EFFECT] ||= [])
   const hookIndex = node[DOM_STASH][0]++
 
+  logger.debug(`useEffectCommon(index=${index},effect=<${typeof effect}>,deps=<${typeof deps}>): effectDepsArray → <${typeof effectDepsArray}>`, { "event.action": "useEffectCommon", "logrite.index": index });
   const [prevDeps, , prevCleanup] = (effectDepsArray[hookIndex] ||= [])
   if (isDepsChanged(prevDeps, deps)) {
     if (prevCleanup) {
       prevCleanup()
     }
     const runner = () => {
+      logger.debug('>>> Entering runner()', { "event.action": "runner" });
       data[index] = undefined // clear this effect in order to avoid calling effect twice
       data[2] = effect() as (() => void) | undefined
+      logger.debug('<<< Exiting runner()', { "event.action": "runner" });
     }
     const data: EffectData = [deps, undefined, undefined, undefined, undefined]
     data[index] = runner
     effectDepsArray[hookIndex] = data
   }
+  logger.debug(`<<< Exiting useEffectCommon(index=${index},effect=<${typeof effect}>,deps=<${typeof deps}>)`, { "event.action": "useEffectCommon", "logrite.index": index });
 }
 export const useEffect = (effect: () => void | (() => void), deps?: readonly unknown[]): void =>
   useEffectCommon(3, effect, deps)

@@ -4,6 +4,7 @@ import { RegExpRouter } from './router/reg-exp-router'
 import { SmartRouter } from './router/smart-router'
 import { TrieRouter } from './router/trie-router'
 import type { BlankEnv, BlankSchema, Env, Schema } from './types'
+const logger = console;
 
 /**
  * The Hono class extends the functionality of the HonoBase class.
@@ -25,6 +26,8 @@ export class Hono<
    */
   constructor(options: HonoOptions<E> = {}) {
     super(options)
+    logger.debug(`>>> Entering constructor(options=<${typeof options}>)`, { "event.action": "constructor" });
+    logger.debug(`<<< Exiting constructor(options=<${typeof options}>)`, { "event.action": "constructor" });
     this.router =
       options.router ??
       new SmartRouter({

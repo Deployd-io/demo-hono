@@ -1,6 +1,8 @@
+const logger = console;
 /** @jsxImportSource nano-jsx/lib **/
 
 export const buildPage = () => {
+  logger.debug('>>> Entering buildPage()', { "event.action": "buildPage" });
   const Content = () => (
     <>
       <p id='a' class='class-name'>
@@ -25,6 +27,7 @@ export const buildPage = () => {
     </form>
   )
 
+  logger.debug('<<< Exiting buildPage()', { "event.action": "buildPage" });
   return () => (
     <html>
       <body>

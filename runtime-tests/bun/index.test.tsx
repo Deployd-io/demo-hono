@@ -12,6 +12,7 @@ import { Hono } from '../../src/index'
 import type { PropsWithChildren } from '../../src/jsx'
 import { basicAuth } from '../../src/middleware/basic-auth'
 import { jwt } from '../../src/middleware/jwt'
+const logger = console;
 
 declare module '../../src/index' {
   interface ContextRenderer {
@@ -301,7 +302,9 @@ describe('WebSockets Helper', () => {
         '/ws',
         upgradeWebSocket(() => ({
           onMessage(evt) {
+            logger.debug(`>>> Entering onMessage(evt=<${typeof evt}>)`, { "event.action": "onMessage" });
             resolve(evt.data)
+            logger.debug(`<<< Exiting onMessage(evt=<${typeof evt}>)`, { "event.action": "onMessage" });
           },
         }))
       )
@@ -329,12 +332,14 @@ describe('WebSockets Helper', () => {
 })
 
 async function deleteDirectory(dirPath: string) {
+  logger.debug(`>>> Entering deleteDirectory(dirPath=<${typeof dirPath}>)`, { "event.action": "deleteDirectory" });
   if (
     await fs
       .stat(dirPath)
       .then((stat) => stat.isDirectory())
       .catch(() => false)
   ) {
+    logger.error(`Exception in deleteDirectory(dirPath=<${typeof dirPath}>): (no error binding)`, { "event.action": "deleteDirectory", "event.category": "process" });
     for (const entry of await fs.readdir(dirPath)) {
       const entryPath = path.join(dirPath, entry)
       await deleteDirectory(entryPath)
@@ -343,6 +348,7 @@ async function deleteDirectory(dirPath: string) {
   } else {
     await fs.unlink(dirPath)
   }
+  logger.debug(`<<< Exiting deleteDirectory(dirPath=<${typeof dirPath}>)`, { "event.action": "deleteDirectory" });
 }
 
 describe('streaming', () => {

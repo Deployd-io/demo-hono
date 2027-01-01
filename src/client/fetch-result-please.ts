@@ -1,3 +1,4 @@
+const logger = console;
 /**
  * @description This file is a modified version of `fetch-result-please` (`ofetch`), minimalized and adapted to Hono's custom needs.
  *
@@ -12,6 +13,7 @@ const nullBodyResponses = new Set([101, 204, 205, 304])
  * Throwing a structured error if the response is not `ok`. ({@link DetailedError})
  */
 export async function fetchRP(fetchRes: Response | Promise<Response>): Promise<any> {
+  logger.debug(`>>> Entering fetchRP(fetchRes=<${typeof fetchRes}>)`, { "event.action": "fetchRP" });
   const _fetchRes = (await fetchRes) as unknown as Response & {
     _data: any
     /**
@@ -22,6 +24,7 @@ export async function fetchRP(fetchRes: Response | Promise<Response>): Promise<a
     _bodyInit?: any
   }
 
+  logger.debug(`fetchRP(fetchRes=<${typeof fetchRes}>): _fetchRes → <${typeof _fetchRes}>`, { "event.action": "fetchRP" });
   const hasBody =
     (_fetchRes.body || _fetchRes._bodyInit) && !nullBodyResponses.has(_fetchRes.status)
 
@@ -40,6 +43,7 @@ export async function fetchRP(fetchRes: Response | Promise<Response>): Promise<a
     })
   }
 
+  logger.debug(`<<< Exiting fetchRP(fetchRes=<${typeof fetchRes}>)`, { "event.action": "fetchRP" });
   return _fetchRes._data
 }
 
@@ -66,11 +70,18 @@ export class DetailedError extends Error {
     options: { detail?: any; code?: any; statusCode?: number; log?: any } = {}
   ) {
     super(message)
+    logger.debug(`>>> Entering constructor(message=<${typeof message}>,options=<${typeof options}>)`, { "event.action": "constructor" });
     this.name = 'DetailedError'
+    logger.debug(`constructor(message=<${typeof message}>,options=<${typeof options}>): this.name → <${typeof this.name}>`, { "event.action": "constructor" });
     this.log = options.log
+    logger.debug(`constructor(message=<${typeof message}>,options=<${typeof options}>): this.log → <${typeof this.log}>`, { "event.action": "constructor" });
     this.detail = options.detail
+    logger.debug(`constructor(message=<${typeof message}>,options=<${typeof options}>): this.detail → <${typeof this.detail}>`, { "event.action": "constructor" });
     this.code = options.code
+    logger.debug(`constructor(message=<${typeof message}>,options=<${typeof options}>): this.code → <${typeof this.code}>`, { "event.action": "constructor" });
     this.statusCode = options.statusCode
+    logger.debug(`constructor(message=<${typeof message}>,options=<${typeof options}>): this.statusCode → ${this.statusCode}`, { "event.action": "constructor" });
+    logger.debug(`<<< Exiting constructor(message=<${typeof message}>,options=<${typeof options}>)`, { "event.action": "constructor" });
   }
 }
 

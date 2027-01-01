@@ -9,6 +9,7 @@ import type {
   LambdaContext,
   LatticeRequestContextV2,
 } from './types'
+const logger = console;
 
 function sanitizeHeaderValue(value: string): string {
   // Check if the value contains non-ASCII characters (char codes > 127)
@@ -120,6 +121,8 @@ const getRequestContext = (
   | ApiGatewayRequestContextV2
   | ALBRequestContext
   | LatticeRequestContextV2 => {
+  logger.debug(`>>> Entering getRequestContext(event=<${typeof event}>)`, { "event.action": "getRequestContext" });
+  logger.debug(`<<< Exiting getRequestContext(event=<${typeof event}>)`, { "event.action": "getRequestContext" });
   return event.requestContext
 }
 
@@ -127,12 +130,15 @@ const streamToNodeStream = async (
   reader: ReadableStreamDefaultReader<Uint8Array>,
   writer: NodeJS.WritableStream
 ): Promise<void> => {
+  logger.debug(`>>> Entering streamToNodeStream(reader=<${typeof reader}>,writer=<${typeof writer}>)`, { "event.action": "streamToNodeStream" });
   let readResult = await reader.read()
   while (!readResult.done) {
+    logger.debug(`<<< Exiting streamToNodeStream(reader=<${typeof reader}>,writer=<${typeof writer}>)`, { "event.action": "streamToNodeStream" });
     writer.write(readResult.value)
     readResult = await reader.read()
   }
   writer.end()
+  logger.debug(`streamToNodeStream(reader=<${typeof reader}>,writer=<${typeof writer}>): readResult → <${typeof readResult}>`, { "event.action": "streamToNodeStream" });
 }
 
 export const streamHandle = <
@@ -386,6 +392,7 @@ export abstract class EventProcessor<E extends LambdaEvent> {
   }
 
   setCookies(_event: E, res: Response, result: APIGatewayProxyResult) {
+    logger.debug(`>>> Entering setCookies(_event=<${typeof _event}>,res=<${typeof res}>,result=[statusCode=${result?.statusCode}])`, { "event.action": "setCookies" });
     if (res.headers.has('set-cookie')) {
       const cookies = res.headers.getSetCookie
         ? res.headers.getSetCookie()
@@ -397,43 +404,57 @@ export abstract class EventProcessor<E extends LambdaEvent> {
         this.setCookiesToResult(result, cookies)
         res.headers.delete('set-cookie')
       }
+      logger.debug(`<<< Exiting setCookies(_event=<${typeof _event}>,res=<${typeof res}>,result=[statusCode=${result?.statusCode}])`, { "event.action": "setCookies" });
     }
   }
 }
 
 export class EventV2Processor extends EventProcessor<APIGatewayProxyEventV2> {
   protected getPath(event: APIGatewayProxyEventV2): string {
+    logger.debug(`>>> Entering getPath(event=[version=${event?.version}])`, { "event.action": "getPath" });
+    logger.debug(`<<< Exiting getPath(event=[version=${event?.version}])`, { "event.action": "getPath" });
     return event.rawPath
   }
 
   protected getMethod(event: APIGatewayProxyEventV2): string {
+    logger.debug(`>>> Entering getMethod(event=[version=${event?.version}])`, { "event.action": "getMethod" });
+    logger.debug(`<<< Exiting getMethod(event=[version=${event?.version}])`, { "event.action": "getMethod" });
     return event.requestContext.http.method
   }
 
   protected getQueryString(event: APIGatewayProxyEventV2): string {
+    logger.debug(`>>> Entering getQueryString(event=[version=${event?.version}])`, { "event.action": "getQueryString" });
+    logger.debug(`<<< Exiting getQueryString(event=[version=${event?.version}])`, { "event.action": "getQueryString" });
     return event.rawQueryString
   }
 
   protected getCookies(event: APIGatewayProxyEventV2, headers: Headers): void {
+    logger.debug(`>>> Entering getCookies(event=[version=${event?.version}],headers=<redacted>)`, { "event.action": "getCookies" });
     if (Array.isArray(event.cookies)) {
       headers.set('Cookie', event.cookies.join('; '))
     }
+    logger.debug(`<<< Exiting getCookies(event=[version=${event?.version}],headers=<redacted>)`, { "event.action": "getCookies" });
   }
 
   protected setCookiesToResult(result: APIGatewayProxyResult, cookies: string[]): void {
+    logger.debug(`>>> Entering setCookiesToResult(result=[statusCode=${result?.statusCode}],cookies=<redacted>)`, { "event.action": "setCookiesToResult" });
     result.cookies = cookies
+    logger.debug(`<<< Exiting setCookiesToResult(result=[statusCode=${result?.statusCode}],cookies=<redacted>)`, { "event.action": "setCookiesToResult" });
   }
 
   protected getHeaders(event: APIGatewayProxyEventV2): Headers {
+    logger.debug(`>>> Entering getHeaders(event=[version=${event?.version}])`, { "event.action": "getHeaders" });
     const headers = new Headers()
     this.getCookies(event, headers)
     if (event.headers) {
+      logger.debug(`getHeaders(event=[version=${event?.version}]): headers → <${typeof headers}>`, { "event.action": "getHeaders" });
       for (const [k, v] of Object.entries(event.headers)) {
         if (v) {
           headers.set(k, v)
         }
       }
     }
+    logger.debug(`<<< Exiting getHeaders(event=[version=${event?.version}])`, { "event.action": "getHeaders" });
     return headers
   }
 }
@@ -442,14 +463,17 @@ const v2Processor: EventV2Processor = new EventV2Processor()
 
 export class EventV1Processor extends EventProcessor<APIGatewayProxyEvent> {
   protected getPath(event: APIGatewayProxyEvent): string {
+    logger.debug(`>>> Entering getPath(event=[version=${event?.version}, httpMethod=${event?.httpMethod}])`, { "event.action": "getPath" });
     return event.path
   }
 
   protected getMethod(event: APIGatewayProxyEvent): string {
+    logger.debug(`>>> Entering getMethod(event=[version=${event?.version}, httpMethod=${event?.httpMethod}])`, { "event.action": "getMethod" });
     return event.httpMethod
   }
 
   protected getQueryString(event: APIGatewayProxyEvent): string {
+    logger.debug(`>>> Entering getQueryString(event=[version=${event?.version}, httpMethod=${event?.httpMethod}])`, { "event.action": "getQueryString" });
     // In the case of gateway Integration either queryStringParameters or multiValueQueryStringParameters can be present not both
     // API Gateway passes decoded values, so we need to re-encode them to preserve the original URL
     if (event.multiValueQueryStringParameters) {
@@ -468,10 +492,13 @@ export class EventV1Processor extends EventProcessor<APIGatewayProxyEvent> {
   }
 
   protected getCookies(_event: APIGatewayProxyEvent, _headers: Headers): void {
+    logger.debug(`>>> Entering getCookies(_event=[version=${_event?.version}, httpMethod=${_event?.httpMethod}],_headers=<${typeof _headers}>)`, { "event.action": "getCookies" });
     // nop
+    logger.debug(`<<< Exiting getCookies(_event=[version=${_event?.version}, httpMethod=${_event?.httpMethod}],_headers=<${typeof _headers}>)`, { "event.action": "getCookies" });
   }
 
   protected getHeaders(event: APIGatewayProxyEvent): Headers {
+    logger.debug(`>>> Entering getHeaders(event=[version=${event?.version}, httpMethod=${event?.httpMethod}])`, { "event.action": "getHeaders" });
     const headers = new Headers()
     this.getCookies(event, headers)
     if (event.multiValueHeaders) {
@@ -502,6 +529,7 @@ const v1Processor: EventV1Processor = new EventV1Processor()
 
 export class ALBProcessor extends EventProcessor<ALBProxyEvent> {
   protected getHeaders(event: ALBProxyEvent): Headers {
+    logger.debug(`>>> Entering getHeaders(event=<${typeof event}>)`, { "event.action": "getHeaders" });
     const headers = new Headers()
     // if multiValueHeaders is present the ALB will use it instead of the headers field
     // https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html#multi-value-headers
@@ -524,14 +552,17 @@ export class ALBProcessor extends EventProcessor<ALBProxyEvent> {
   }
 
   protected getPath(event: ALBProxyEvent): string {
+    logger.debug(`>>> Entering getPath(event=<${typeof event}>)`, { "event.action": "getPath" });
     return event.path
   }
 
   protected getMethod(event: ALBProxyEvent): string {
+    logger.debug(`>>> Entering getMethod(event=<${typeof event}>)`, { "event.action": "getMethod" });
     return event.httpMethod
   }
 
   protected getQueryString(event: ALBProxyEvent): string {
+    logger.debug(`>>> Entering getQueryString(event=<${typeof event}>)`, { "event.action": "getQueryString" });
     // In the case of ALB Integration either queryStringParameters or multiValueQueryStringParameters can be present not both
     /*
       In other cases like when using the serverless framework, the event object does contain both queryStringParameters and multiValueQueryStringParameters:
@@ -558,15 +589,18 @@ export class ALBProcessor extends EventProcessor<ALBProxyEvent> {
   }
 
   protected getCookies(event: ALBProxyEvent, headers: Headers): void {
+    logger.debug(`>>> Entering getCookies(event=<${typeof event}>,headers=<redacted>)`, { "event.action": "getCookies" });
     let cookie
     if (event.multiValueHeaders) {
       cookie = event.multiValueHeaders['cookie']?.join('; ')
     } else {
       cookie = event.headers ? event.headers['cookie'] : undefined
+      logger.debug(`getCookies(event=<${typeof event}>,headers=<redacted>): cookie → <redacted>`, { "event.action": "getCookies" });
     }
     if (cookie) {
       headers.append('Cookie', cookie)
     }
+    logger.debug(`<<< Exiting getCookies(event=<${typeof event}>,headers=<redacted>)`, { "event.action": "getCookies" });
   }
 
   protected setCookiesToResult(result: APIGatewayProxyResult, cookies: string[]): void {
@@ -591,6 +625,7 @@ export class LatticeV2Processor extends EventProcessor<LatticeProxyEventV2> {
   }
 
   protected getQueryString(): string {
+    logger.debug('>>> Entering getQueryString()', { "event.action": "getQueryString" });
     return ''
   }
 
@@ -609,7 +644,9 @@ export class LatticeV2Processor extends EventProcessor<LatticeProxyEventV2> {
   }
 
   protected getCookies(): void {
+    logger.debug('>>> Entering getCookies()', { "event.action": "getCookies" });
     // nop
+    logger.debug('<<< Exiting getCookies()', { "event.action": "getCookies" });
   }
 
   protected setCookiesToResult(result: APIGatewayProxyResult, cookies: string[]): void {
@@ -623,6 +660,7 @@ export class LatticeV2Processor extends EventProcessor<LatticeProxyEventV2> {
 const latticeV2Processor: LatticeV2Processor = new LatticeV2Processor()
 
 export const getProcessor = (event: LambdaEvent): EventProcessor<LambdaEvent> => {
+  logger.debug(`>>> Entering getProcessor(event=<${typeof event}>)`, { "event.action": "getProcessor" });
   if (isProxyEventALB(event)) {
     return albProcessor
   }
@@ -633,27 +671,34 @@ export const getProcessor = (event: LambdaEvent): EventProcessor<LambdaEvent> =>
     return latticeV2Processor
   }
 
+  logger.debug(`<<< Exiting getProcessor(event=<${typeof event}>)`, { "event.action": "getProcessor" });
   return v1Processor
 }
 
 const isProxyEventALB = (event: LambdaEvent): event is ALBProxyEvent => {
+  logger.debug(`>>> Entering isProxyEventALB(event=<${typeof event}>)`, { "event.action": "isProxyEventALB" });
   if (event.requestContext) {
     return Object.hasOwn(event.requestContext, 'elb')
   }
+  logger.debug(`<<< Exiting isProxyEventALB(event=<${typeof event}>)`, { "event.action": "isProxyEventALB" });
   return false
 }
 
 const isProxyEventV2 = (event: LambdaEvent): event is APIGatewayProxyEventV2 => {
+  logger.debug(`>>> Entering isProxyEventV2(event=<${typeof event}>)`, { "event.action": "isProxyEventV2" });
   // A V1 (REST API) event behind a custom domain base path mapping also carries a
   // `rawPath`, so `rawPath` alone is not enough to identify a V2 event. Every V2
   // (HTTP API / function URL) event has an `http` object on its request context.
+  logger.debug(`<<< Exiting isProxyEventV2(event=<${typeof event}>)`, { "event.action": "isProxyEventV2" });
   return Object.hasOwn(event, 'rawPath') && Object.hasOwn(event.requestContext ?? {}, 'http')
 }
 
 const isLatticeEventV2 = (event: LambdaEvent): event is LatticeProxyEventV2 => {
+  logger.debug(`>>> Entering isLatticeEventV2(event=<${typeof event}>)`, { "event.action": "isLatticeEventV2" });
   if (event.requestContext) {
     return Object.hasOwn(event.requestContext, 'serviceArn')
   }
+  logger.debug(`<<< Exiting isLatticeEventV2(event=<${typeof event}>)`, { "event.action": "isLatticeEventV2" });
   return false
 }
 
@@ -664,11 +709,15 @@ const isLatticeEventV2 = (event: LambdaEvent): event is LatticeProxyEventV2 => {
  * @returns True if the content type is binary, false otherwise.
  */
 export const defaultIsContentTypeBinary = (contentType: string): boolean => {
+  logger.debug(`>>> Entering defaultIsContentTypeBinary(contentType=${contentType})`, { "event.action": "defaultIsContentTypeBinary", "logrite.contentType": contentType });
+  logger.debug(`<<< Exiting defaultIsContentTypeBinary(contentType=${contentType})`, { "event.action": "defaultIsContentTypeBinary", "logrite.contentType": contentType });
   return !/^text\/(?:plain|html|css|javascript|csv)|(?:\/|\+)(?:json|xml)\s*(?:;|$)/.test(
     contentType
   )
 }
 
 export const isContentEncodingBinary = (contentEncoding: string | null) => {
+  logger.debug(`>>> Entering isContentEncodingBinary(contentEncoding=<${typeof contentEncoding}>)`, { "event.action": "isContentEncodingBinary" });
+  logger.debug(`<<< Exiting isContentEncodingBinary(contentEncoding=<${typeof contentEncoding}>)`, { "event.action": "isContentEncodingBinary" });
   return !!contentEncoding && !/^identity$/i.test(contentEncoding)
 }

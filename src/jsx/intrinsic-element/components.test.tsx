@@ -1,6 +1,7 @@
 /** @jsxImportSource ../ */
 import { useActionState } from '../'
 import { HtmlEscapedCallbackPhase, resolveCallback } from '../../utils/html'
+const logger = console;
 
 describe('intrinsic element', () => {
   describe('document metadata', () => {
@@ -182,9 +183,11 @@ describe('intrinsic element', () => {
             </html>
           ).toString()
         const assertHeadAndBody = (children: unknown, expectedHead: string, expectedBody = '') => {
+          logger.debug(`>>> Entering assertHeadAndBody(children=<${typeof children}>,expectedHead=<${typeof expectedHead}>,expectedBody=<${typeof expectedBody}>)`, { "event.action": "assertHeadAndBody" });
           const output = renderDocument(children)
           expect(headContent(output)).toBe(expectedHead)
           expect(bodyContent(output)).toBe(expectedBody)
+          logger.debug(`<<< Exiting assertHeadAndBody(children=<${typeof children}>,expectedHead=<${typeof expectedHead}>,expectedBody=<${typeof expectedBody}>)`, { "event.action": "assertHeadAndBody" });
         }
 
         const canonical = () => <link rel='canonical' href='https://example.com/en/about' />

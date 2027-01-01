@@ -1,6 +1,7 @@
 import { Hono } from '../../hono'
 import type { MiddlewareHandler } from '../../types'
 import { every, except, some } from '.'
+const logger = console;
 
 const nextMiddleware: MiddlewareHandler = async (_, next) => await next()
 
@@ -17,6 +18,7 @@ describe('some', () => {
 
     app.use('/', some(middleware1, middleware2))
     app.get('/', (c) => {
+      logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
       return c.text('Hello World')
     })
     const res = await app.request('http://localhost/')
@@ -28,6 +30,8 @@ describe('some', () => {
 
   it('Should try to call the second middleware if the first one throws an error', async () => {
     const middleware1 = () => {
+      logger.debug('>>> Entering middleware1()', { "event.action": "middleware1" });
+      logger.debug('<<< Exiting middleware1()', { "event.action": "middleware1" });
       throw new Error('Error')
     }
     const middleware2 = vi.fn(nextMiddleware)
@@ -61,6 +65,8 @@ describe('some', () => {
       throw new Error('Error1')
     }
     const middleware2 = () => {
+      logger.debug('>>> Entering middleware2()', { "event.action": "middleware2" });
+      logger.debug('<<< Exiting middleware2()', { "event.action": "middleware2" });
       throw new Error('Error2')
     }
 
@@ -213,11 +219,14 @@ describe('every', () => {
     const app = new Hono()
     app.use('*', nextMiddleware)
     const paramMiddleware: MiddlewareHandler = async (c) => {
+      logger.debug(`>>> Entering paramMiddleware(c=<${typeof c}>)`, { "event.action": "paramMiddleware" });
+      logger.debug(`<<< Exiting paramMiddleware(c=<${typeof c}>)`, { "event.action": "paramMiddleware" });
       return c.json(c.req.param(), 200)
     }
 
     app.use('/:id', every(paramMiddleware))
     app.get('/:id', (c) => {
+      logger.debug(`>>> Entering GET_id(c=<${typeof c}>)`, { "event.action": "GET_id" });
       return c.text('Hello World')
     })
 
@@ -239,6 +248,7 @@ describe('except', () => {
 
     app.use('*', except('/maintenance', middleware1, middleware2))
     app.get('/maintenance', (c) => {
+      logger.debug(`>>> Entering GET_maintenance(c=<${typeof c}>)`, { "event.action": "GET_maintenance" });
       return c.text('Hello Maintenance')
     })
     app.get('*', (c) => {
@@ -268,9 +278,11 @@ describe('except', () => {
       return c.text('Hello Maintenance')
     })
     app.get('/public/users/:id', (c) => {
+      logger.debug(`>>> Entering GET_public_users_id(c=<${typeof c}>)`, { "event.action": "GET_public_users_id" });
       return c.text(`Hello Public User ${c.req.param('id')}`)
     })
     app.get('/secret', (c) => {
+      logger.debug(`>>> Entering GET_secret(c=<${typeof c}>)`, { "event.action": "GET_secret" });
       return c.text('Hello Secret')
     })
     let res = await app.request('http://localhost/secret')

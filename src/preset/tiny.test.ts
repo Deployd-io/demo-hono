@@ -1,5 +1,6 @@
 import { getRouterName } from '../helper/dev'
 import { Hono } from './tiny'
+const logger = console;
 
 describe('hono/tiny preset', () => {
   it('Should have PatternRouter', async () => {
@@ -24,6 +25,7 @@ describe('Generics for Bindings and Variables', () => {
     }>()
 
     appWithInterface.get('/', (c) => {
+      logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
       expectTypeOf(c.env.MY_VARIABLE).toMatchTypeOf<string>()
       return c.text('/')
     })

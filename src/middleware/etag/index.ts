@@ -5,6 +5,7 @@
 
 import type { MiddlewareHandler } from '../../types'
 import { generateDigest } from './digest'
+const logger = console;
 
 type ETagOptions = {
   retainedHeaders?: string[]
@@ -30,6 +31,8 @@ export const RETAINED_304_HEADERS = [
 const stripWeak = (tag: string) => tag.replace(/^W\//, '')
 
 function etagMatches(etag: string, ifNoneMatch: string | null) {
+  logger.debug(`>>> Entering etagMatches(etag=<${typeof etag}>,ifNoneMatch=<${typeof ifNoneMatch}>)`, { "event.action": "etagMatches" });
+  logger.debug(`<<< Exiting etagMatches(etag=<${typeof etag}>,ifNoneMatch=<${typeof ifNoneMatch}>)`, { "event.action": "etagMatches" });
   return (
     ifNoneMatch != null && ifNoneMatch.split(/,\s*/).some((t) => stripWeak(t) === stripWeak(etag))
   )
@@ -50,6 +53,7 @@ function initializeGenerator(
     }
   }
 
+  logger.debug(`<<< Exiting initializeGenerator(generator=<${typeof generator}>)`, { "event.action": "initializeGenerator" });
   return generator
 }
 
@@ -77,10 +81,13 @@ function initializeGenerator(
  * ```
  */
 export const etag = (options?: ETagOptions): MiddlewareHandler => {
+  logger.debug(`>>> Entering etag(options=<${typeof options}>)`, { "event.action": "etag" });
   const retainedHeaders = options?.retainedHeaders ?? RETAINED_304_HEADERS
   const weak = options?.weak ?? false
   const generator = initializeGenerator(options?.generateDigest)
 
+  logger.debug(`etag(options=<${typeof options}>): generator → <${typeof generator}>`, { "event.action": "etag" });
+  logger.debug(`<<< Exiting etag(options=<${typeof options}>)`, { "event.action": "etag" });
   return async function etag(c, next) {
     const ifNoneMatch = c.req.header('If-None-Match') ?? null
 

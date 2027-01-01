@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import type { Hono } from '../../hono'
 
 import { decodeBase64, encodeBase64 } from '../../utils/encode'
+const logger = console;
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
@@ -103,6 +104,7 @@ interface CloudFrontResult {
  * https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-event-structure.html
  */
 const convertHeaders = (headers: Headers): CloudFrontHeaders => {
+  logger.debug(`>>> Entering convertHeaders(headers=<${typeof headers}>)`, { "event.action": "convertHeaders" });
   const cfHeaders: CloudFrontHeaders = {}
   headers.forEach((value, key) => {
     cfHeaders[key.toLowerCase()] = [
@@ -110,6 +112,7 @@ const convertHeaders = (headers: Headers): CloudFrontHeaders => {
       { key: key.toLowerCase(), value },
     ]
   })
+  logger.debug(`<<< Exiting convertHeaders(headers=<${typeof headers}>)`, { "event.action": "convertHeaders" });
   return cfHeaders
 }
 
@@ -121,6 +124,8 @@ export const handle = (
   context?: CloudFrontContext,
   callback?: Callback
 ) => Promise<CloudFrontResult | CloudFrontRequest>) => {
+  logger.debug(`>>> Entering handle(app=<${typeof app}>)`, { "event.action": "handle" });
+  logger.debug(`<<< Exiting handle(app=<${typeof app}>)`, { "event.action": "handle" });
   return async (event, ...args: [context?: CloudFrontContext, callback?: Callback]) => {
     const [context, callback] = args
     let callbackError: Error | null = null
@@ -159,9 +164,11 @@ const createResult = async (res: Response): Promise<CloudFrontResult> => {
     body,
     ...(isBase64Encoded && { bodyEncoding: 'base64' }),
   }
+  logger.debug(`<<< Exiting createResult(res=<${typeof res}>)`, { "event.action": "createResult" });
 }
 
 const createRequest = (event: CloudFrontEdgeEvent): Request => {
+  logger.debug(`>>> Entering createRequest(event=<${typeof event}>)`, { "event.action": "createRequest" });
   const queryString = event.Records[0].cf.request.querystring
   const host =
     event.Records[0].cf.request.headers?.host?.[0]?.value ||
@@ -171,6 +178,7 @@ const createRequest = (event: CloudFrontEdgeEvent): Request => {
 
   const headers = new Headers()
   Object.entries(event.Records[0].cf.request.headers).forEach(([k, v]) => {
+    logger.debug(`createRequest(event=<${typeof event}>): headers → <${typeof headers}>`, { "event.action": "createRequest" });
     v.forEach((header) => headers.append(k, header.value))
   })
 
@@ -178,6 +186,7 @@ const createRequest = (event: CloudFrontEdgeEvent): Request => {
   const method = event.Records[0].cf.request.method
   const rawBody = createBody(method, requestBody)
 
+  logger.debug(`createRequest(event=<${typeof event}>): rawBody → <${typeof rawBody}>`, { "event.action": "createRequest" });
   let body: string | Uint8Array<ArrayBuffer> | undefined = rawBody
   if (rawBody !== undefined) {
     const bytes =
@@ -188,6 +197,7 @@ const createRequest = (event: CloudFrontEdgeEvent): Request => {
     headers.set('content-length', bytes.length.toString())
   }
 
+  logger.debug(`<<< Exiting createRequest(event=<${typeof event}>)`, { "event.action": "createRequest" });
   return new Request(url, {
     headers,
     method,
@@ -199,6 +209,7 @@ export const createBody = (
   method: string,
   requestBody: CloudFrontRequest['body']
 ): string | Uint8Array<ArrayBuffer> | undefined => {
+  logger.debug(`>>> Entering createBody(method=${method},requestBody=<${typeof requestBody}>)`, { "event.action": "createBody", "logrite.method": method });
   if (!requestBody || !requestBody.data) {
     return undefined
   }
@@ -208,10 +219,13 @@ export const createBody = (
   if (requestBody.encoding === 'base64') {
     return decodeBase64(requestBody.data)
   }
+  logger.debug(`<<< Exiting createBody(method=${method},requestBody=<${typeof requestBody}>)`, { "event.action": "createBody", "logrite.method": method });
   return requestBody.data
 }
 
 export const isContentTypeBinary = (contentType: string): boolean => {
+  logger.debug(`>>> Entering isContentTypeBinary(contentType=${contentType})`, { "event.action": "isContentTypeBinary", "logrite.contentType": contentType });
+  logger.debug(`<<< Exiting isContentTypeBinary(contentType=${contentType})`, { "event.action": "isContentTypeBinary", "logrite.contentType": contentType });
   return !/^(text\/(plain|html|css|javascript|csv).*|application\/(.*json|.*xml).*|image\/svg\+xml.*)$/.test(
     contentType
   )

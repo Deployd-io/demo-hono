@@ -1,6 +1,7 @@
 import { assertEquals } from '@std/assert'
 import { toSSG } from '../../src/adapter/deno/ssg.ts'
 import { Hono } from '../../src/hono.ts'
+const logger = console;
 
 Deno.test('toSSG function', async () => {
   const app = new Hono()
@@ -10,6 +11,7 @@ Deno.test('toSSG function', async () => {
   app.post('/about/some/thing', (c) => c.text('About Page 3tier'))
   app.get('/bravo', (c) => c.html('Bravo Page'))
   app.get('/Charlie', async (c, next) => {
+    logger.debug(`>>> Entering GET_Charlie(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_Charlie" });
     c.setRenderer((content) => {
       return c.html(
         <html>

@@ -2,6 +2,7 @@ import type { Context } from '../../context'
 import { Hono } from '../../hono'
 import type { Next } from '../../types'
 import { serveStatic } from './serve-static'
+const logger = console;
 
 // Mock
 const store: Record<string, string> = {
@@ -163,18 +164,23 @@ describe('With `mimes` options', () => {
 describe('With middleware', () => {
   const app = new Hono()
   const md1 = async (c: Context, next: Next) => {
+    logger.debug(`>>> Entering md1(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "md1" });
     await next()
     c.res.headers.append('x-foo', 'bar')
+    logger.debug(`<<< Exiting md1(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "md1" });
   }
   const md2 = async (c: Context, next: Next) => {
+    logger.debug(`>>> Entering md2(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "md2" });
     await next()
     c.res.headers.append('x-foo2', 'bar2')
+    logger.debug(`<<< Exiting md2(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "md2" });
   }
 
   app.use('/static/*', md1)
   app.use('/static/*', md2)
   app.use('/static/*', serveStatic({ root: './assets', manifest }))
   app.get('/static/foo', (c) => {
+    logger.debug(`>>> Entering GET_static_foo(c=<${typeof c}>)`, { "event.action": "GET_static_foo" });
     return c.text('bar')
   })
 

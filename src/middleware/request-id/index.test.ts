@@ -1,6 +1,7 @@
 import type { Context } from '../../context'
 import { Hono } from '../../hono'
 import { requestId } from '.'
+const logger = console;
 
 const regexUUIDv4 = /([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})/
 
@@ -57,14 +58,20 @@ describe('Request ID Middleware', () => {
 
 describe('Request ID Middleware with custom generator', () => {
   function generateWord() {
+    logger.debug('>>> Entering generateWord()', { "event.action": "generateWord" });
+    logger.debug('<<< Exiting generateWord()', { "event.action": "generateWord" });
     return 'HonoIsWebFramework'
   }
   function generateDoubleRequestId(c: Context) {
+    logger.debug(`>>> Entering generateDoubleRequestId(c=<${typeof c}>)`, { "event.action": "generateDoubleRequestId" });
     const honoId = c.req.header('Hono-Request-Id')
     const ohnoId = c.req.header('Ohno-Request-Id')
     if (honoId && ohnoId) {
+      logger.debug(`generateDoubleRequestId(c=<${typeof c}>): honoId → ${honoId}`, { "event.action": "generateDoubleRequestId" });
       return honoId + ohnoId
     }
+    logger.debug(`generateDoubleRequestId(c=<${typeof c}>): ohnoId → ${ohnoId}`, { "event.action": "generateDoubleRequestId" });
+    logger.debug(`<<< Exiting generateDoubleRequestId(c=<${typeof c}>)`, { "event.action": "generateDoubleRequestId" });
     return crypto.randomUUID()
   }
   const app = new Hono()

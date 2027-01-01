@@ -17,6 +17,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+const logger = console;
 
 // Configuration from command line arguments
 const baseline =
@@ -54,6 +55,7 @@ export default app`
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const runCommand = async (command: string, cwd: string) => {
+  logger.debug(`>>> Entering runCommand(command=<${typeof command}>,cwd=<${typeof cwd}>)`, { "event.action": "runCommand" });
   const parts = command.split(' ')
   const proc = spawn(parts[0], parts.slice(1), { cwd })
 
@@ -79,15 +81,18 @@ const runCommand = async (command: string, cwd: string) => {
     throw new Error(`Command failed: ${command}`)
   }
 
+  logger.debug(`<<< Exiting runCommand(command=<${typeof command}>,cwd=<${typeof cwd}>)`, { "event.action": "runCommand" });
   return { stdout, stderr }
 }
 
 const setupTemp = () => {
+  logger.debug('>>> Entering setupTemp()', { "event.action": "setupTemp" });
   if (existsSync(TEMP_DIR)) {
     rmSync(TEMP_DIR, { recursive: true })
   }
   mkdirSync(TEMP_DIR, { recursive: true })
   writeFileSync(join(TEMP_DIR, 'body.json'), '{"hello":"world"}')
+  logger.debug('<<< Exiting setupTemp()', { "event.action": "setupTemp" });
 }
 
 const buildVersion = async (version: string, name: string) => {
@@ -174,6 +179,7 @@ const buildVersion = async (version: string, name: string) => {
     await runCommand('git checkout -', HONO_ROOT)
   }
 
+  logger.debug(`<<< Exiting buildVersion(version=${version},name=<${typeof name}>)`, { "event.action": "buildVersion", "logrite.version": version });
   return appPath
 }
 
@@ -228,10 +234,12 @@ const runBenchmark = async (appPath: string, name: string) => {
   const body = average(allRuns.map((run) => run[2]))
   const overall = (ping + query + body) / 3
 
+  logger.debug(`<<< Exiting runBenchmark(appPath=<${typeof appPath}>,name=<${typeof name}>)`, { "event.action": "runBenchmark" });
   return { name, average: overall, ping, query, body, runs: allRuns.map((run) => average(run)) }
 }
 
 const main = async () => {
+  logger.debug('>>> Entering main()', { "event.action": "main" });
   console.log('🏁 Hono HTTP Benchmark')
   console.log('======================')
   console.log(`Baseline: ${baseline}`)
@@ -249,9 +257,11 @@ const main = async () => {
     const baselinePath = await buildVersion(baseline, 'baseline')
     const targetPath = await buildVersion(target, 'target')
 
+    logger.debug(`main(): baselinePath → <${typeof baselinePath}>`, { "event.action": "main" });
     const baselineResult = await runBenchmark(baselinePath, 'baseline')
     const targetResult = await runBenchmark(targetPath, 'target')
 
+    logger.debug(`main(): baselineResult → <${typeof baselineResult}>`, { "event.action": "main" });
     // Calculate changes
     const calculateChange = (target: number, baseline: number) =>
       (((target - baseline) / baseline) * 100).toFixed(2)
@@ -312,6 +322,7 @@ const main = async () => {
     // Markdown output
     const markdownOutput = ['## HTTP Performance Benchmark', '', ...table].join('\n')
 
+    logger.debug(`main(): markdownOutput → <${typeof markdownOutput}>`, { "event.action": "main" });
     writeFileSync(join(SCRIPT_DIR, 'benchmark-results.md'), markdownOutput)
   } catch (error) {
     console.error('❌ Benchmark failed:', error)
@@ -320,6 +331,7 @@ const main = async () => {
     if (existsSync(TEMP_DIR)) {
       rmSync(TEMP_DIR, { recursive: true })
     }
+    logger.debug('<<< Exiting main()', { "event.action": "main" });
   }
 }
 

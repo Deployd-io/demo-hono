@@ -1,6 +1,7 @@
 import type { Context } from '../..'
 import type { GetConnInfo } from '../../helper/conninfo'
 import { getBunServer } from './server'
+const logger = console;
 
 /**
  * Get ConnInfo with Bun
@@ -8,6 +9,7 @@ import { getBunServer } from './server'
  * @returns ConnInfo
  */
 export const getConnInfo: GetConnInfo = (c: Context) => {
+  logger.debug(`>>> Entering getConnInfo(c=<${typeof c}>)`, { "event.action": "getConnInfo" });
   const server = getBunServer<{
     requestIP?: (req: Request) => {
       address: string
@@ -27,6 +29,7 @@ export const getConnInfo: GetConnInfo = (c: Context) => {
   // Returns null for closed requests or Unix domain sockets.
   const info = server.requestIP(c.req.raw)
 
+  logger.debug(`getConnInfo(c=<${typeof c}>): info → <${typeof info}>`, { "event.action": "getConnInfo" });
   if (!info) {
     return {
       remote: {},
@@ -40,4 +43,5 @@ export const getConnInfo: GetConnInfo = (c: Context) => {
       port: info.port,
     },
   }
+  logger.debug(`<<< Exiting getConnInfo(c=<${typeof c}>)`, { "event.action": "getConnInfo" });
 }

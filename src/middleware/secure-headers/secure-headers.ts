@@ -7,6 +7,7 @@ import type { Context } from '../../context'
 import type { MiddlewareHandler } from '../../types'
 import { encodeBase64 } from '../../utils/encode'
 import type { PermissionsPolicyDirective } from './permissions-policy'
+const logger = console;
 
 export type SecureHeadersVariables = {
   secureHeadersNonce?: string
@@ -129,18 +130,26 @@ type SecureHeadersCallback = (
 ) => [string, string][]
 
 const generateNonce = () => {
+  logger.debug('>>> Entering generateNonce()', { "event.action": "generateNonce" });
   const arrayBuffer = new Uint8Array(16)
   crypto.getRandomValues(arrayBuffer)
+  logger.debug(`generateNonce(): arrayBuffer → <${typeof arrayBuffer}>`, { "event.action": "generateNonce" });
+  logger.debug('<<< Exiting generateNonce()', { "event.action": "generateNonce" });
   return encodeBase64(arrayBuffer.buffer)
 }
 
 export const NONCE: ContentSecurityPolicyOptionHandler = (ctx) => {
+  logger.debug(`>>> Entering NONCE(ctx=<${typeof ctx}>)`, { "event.action": "NONCE" });
   const key = 'secureHeadersNonce'
   const init = ctx.get(key)
   const nonce = init || generateNonce()
   if (init == null) {
+    logger.warn(`NONCE(ctx=<${typeof ctx}>): key → <${typeof key}>`, { "event.action": "NONCE" });
+    logger.debug(`NONCE(ctx=<${typeof ctx}>): init → <${typeof init}>`, { "event.action": "NONCE" });
     ctx.set(key, nonce)
   }
+  logger.debug(`NONCE(ctx=<${typeof ctx}>): nonce → <redacted>`, { "event.action": "NONCE" });
+  logger.debug(`<<< Exiting NONCE(ctx=<${typeof ctx}>)`, { "event.action": "NONCE" });
   return `'nonce-${nonce}'`
 }
 
@@ -177,9 +186,11 @@ export const NONCE: ContentSecurityPolicyOptionHandler = (ctx) => {
  * ```
  */
 export const secureHeaders = (customOptions?: SecureHeadersOptions): MiddlewareHandler => {
+  logger.debug(`>>> Entering secureHeaders(customOptions=<${typeof customOptions}>)`, { "event.action": "secureHeaders" });
   const options = { ...DEFAULT_OPTIONS, ...customOptions }
   const headersToSet = getFilteredHeaders(options)
   const callbacks: SecureHeadersCallback[] = []
+  logger.debug(`secureHeaders(customOptions=<${typeof customOptions}>): headersToSet → <${typeof headersToSet}>`, { "event.action": "secureHeaders" });
 
   if (options.contentSecurityPolicy) {
     const [callback, value] = getCSPDirectives(
@@ -232,13 +243,16 @@ export const secureHeaders = (customOptions?: SecureHeadersOptions): MiddlewareH
       ctx.res.headers.delete('X-Powered-By')
     }
   }
+  logger.debug(`<<< Exiting secureHeaders(customOptions=<${typeof customOptions}>)`, { "event.action": "secureHeaders" });
 }
 
 function getFilteredHeaders(options: SecureHeadersOptions): [string, string][] {
+  logger.debug(`>>> Entering getFilteredHeaders(options=<${typeof options}>)`, { "event.action": "getFilteredHeaders" });
   return Object.entries(HEADERS_MAP)
     .filter(([key]) => options[key as keyof SecureHeadersOptions])
     .map(([key, defaultValue]) => {
       const overrideValue = options[key as keyof SecureHeadersOptions]
+      logger.debug(`<<< Exiting getFilteredHeaders(options=<${typeof options}>)`, { "event.action": "getFilteredHeaders" });
       return typeof overrideValue === 'string' ? [defaultValue[0], overrideValue] : defaultValue
     })
 }
@@ -247,11 +261,13 @@ function getCSPDirectives(
   contentSecurityPolicy: ContentSecurityPolicyOptions,
   headerName: 'Content-Security-Policy' | 'Content-Security-Policy-Report-Only'
 ): [SecureHeadersCallback | undefined, string | string[]] {
+  logger.debug(`>>> Entering getCSPDirectives(contentSecurityPolicy=<${typeof contentSecurityPolicy}>,headerName=<${typeof headerName}>)`, { "event.action": "getCSPDirectives" });
   const callbacks: ((ctx: Context, values: string[]) => void)[] = []
   const resultValues: string[] = []
 
   for (const [directive, value] of Object.entries(contentSecurityPolicy)) {
     const valueArray = Array.isArray(value) ? value : [value]
+    logger.debug(`getCSPDirectives(contentSecurityPolicy=<${typeof contentSecurityPolicy}>,headerName=<${typeof headerName}>): valueArray → <${typeof valueArray}>`, { "event.action": "getCSPDirectives" });
 
     valueArray.forEach((value, i) => {
       if (typeof value === 'function') {
@@ -277,6 +293,7 @@ function getCSPDirectives(
     : [
         (ctx, headersToSet) =>
           headersToSet.map((values) => {
+            logger.debug(`<<< Exiting getCSPDirectives(contentSecurityPolicy=<${typeof contentSecurityPolicy}>,headerName=<${typeof headerName}>)`, { "event.action": "getCSPDirectives" });
             if (values[0] === headerName) {
               const clone = values[1].slice() as unknown as string[]
               callbacks.forEach((cb) => {
@@ -292,6 +309,7 @@ function getCSPDirectives(
 }
 
 function getPermissionsPolicyDirectives(policy: PermissionsPolicyOptions): string {
+  logger.debug(`>>> Entering getPermissionsPolicyDirectives(policy=<${typeof policy}>)`, { "event.action": "getPermissionsPolicyDirectives" });
   return Object.entries(policy)
     .map(([directive, value]) => {
       const kebabDirective = camelToKebab(directive)
@@ -318,24 +336,33 @@ function getPermissionsPolicyDirectives(policy: PermissionsPolicyOptions): strin
     })
     .filter(Boolean)
     .join(', ')
+  logger.debug(`<<< Exiting getPermissionsPolicyDirectives(policy=<${typeof policy}>)`, { "event.action": "getPermissionsPolicyDirectives" });
 }
 
 function camelToKebab(str: string): string {
+  logger.debug(`>>> Entering camelToKebab(str=<${typeof str}>)`, { "event.action": "camelToKebab" });
+  logger.debug(`<<< Exiting camelToKebab(str=<${typeof str}>)`, { "event.action": "camelToKebab" });
   return str.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
 function getReportingEndpoints(
   reportingEndpoints: SecureHeadersOptions['reportingEndpoints'] = []
 ): string {
+  logger.debug(`>>> Entering getReportingEndpoints(reportingEndpoints=<${typeof reportingEndpoints}>)`, { "event.action": "getReportingEndpoints" });
+  logger.debug(`<<< Exiting getReportingEndpoints(reportingEndpoints=<${typeof reportingEndpoints}>)`, { "event.action": "getReportingEndpoints" });
   return reportingEndpoints.map((endpoint) => `${endpoint.name}="${endpoint.url}"`).join(', ')
 }
 
 function getReportToOptions(reportTo: SecureHeadersOptions['reportTo'] = []): string {
+  logger.debug(`>>> Entering getReportToOptions(reportTo=<${typeof reportTo}>)`, { "event.action": "getReportToOptions" });
+  logger.debug(`<<< Exiting getReportToOptions(reportTo=<${typeof reportTo}>)`, { "event.action": "getReportToOptions" });
   return reportTo.map((option) => JSON.stringify(option)).join(', ')
 }
 
 function setHeaders(ctx: Context, headersToSet: [string, string][]) {
+  logger.debug(`>>> Entering setHeaders(ctx=<${typeof ctx}>,headersToSet=<${typeof headersToSet}>)`, { "event.action": "setHeaders" });
   headersToSet.forEach(([header, value]) => {
     ctx.res.headers.set(header, value)
   })
+  logger.debug(`<<< Exiting setHeaders(ctx=<${typeof ctx}>,headersToSet=<${typeof headersToSet}>)`, { "event.action": "setHeaders" });
 }

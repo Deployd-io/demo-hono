@@ -4,6 +4,7 @@
  */
 
 import { tryDecodeURIComponent } from './url'
+const logger = console;
 
 export type Cookie = Record<string, string>
 export type SignedCookie = Record<string, string | false>
@@ -37,14 +38,20 @@ export type CookieConstraint<Name> = Name extends `__Secure-${string}`
 const algorithm = { name: 'HMAC', hash: 'SHA-256' }
 
 const getCryptoKey = async (secret: string | BufferSource): Promise<CryptoKey> => {
+  logger.debug(`>>> Entering getCryptoKey(secret=<redacted>)`, { "event.action": "getCryptoKey" });
   const secretBuf = typeof secret === 'string' ? new TextEncoder().encode(secret) : secret
+  logger.debug(`getCryptoKey(secret=<redacted>): secretBuf → <redacted>`, { "event.action": "getCryptoKey" });
+  logger.debug(`<<< Exiting getCryptoKey(secret=<redacted>)`, { "event.action": "getCryptoKey" });
   return await crypto.subtle.importKey('raw', secretBuf, algorithm, false, ['sign', 'verify'])
 }
 
 const makeSignature = async (value: string, secret: string | BufferSource): Promise<string> => {
+  logger.debug(`>>> Entering makeSignature(value=<redacted>,secret=<redacted>)`, { "event.action": "makeSignature" });
   const key = await getCryptoKey(secret)
   const signature = await crypto.subtle.sign(algorithm.name, key, new TextEncoder().encode(value))
   // the returned base64 encoded signature will always be 44 characters long and end with one or two equal signs
+  logger.warn(`makeSignature(value=<redacted>,secret=<redacted>): key → <${typeof key}>`, { "event.action": "makeSignature" });
+  logger.debug(`<<< Exiting makeSignature(value=<redacted>,secret=<redacted>)`, { "event.action": "makeSignature" });
   return btoa(String.fromCharCode(...new Uint8Array(signature)))
 }
 
@@ -53,14 +60,18 @@ const verifySignature = async (
   value: string,
   secret: CryptoKey
 ): Promise<boolean> => {
+  logger.debug(`>>> Entering verifySignature(base64Signature=<redacted>,value=<redacted>,secret=<redacted>)`, { "event.action": "verifySignature" });
   try {
     const signatureBinStr = atob(base64Signature)
     const signature = new Uint8Array(signatureBinStr.length)
     for (let i = 0, len = signatureBinStr.length; i < len; i++) {
+      logger.debug(`verifySignature(base64Signature=<redacted>,value=<redacted>,secret=<redacted>): signatureBinStr → <redacted>`, { "event.action": "verifySignature" });
       signature[i] = signatureBinStr.charCodeAt(i)
     }
     return await crypto.subtle.verify(algorithm, secret, signature, new TextEncoder().encode(value))
   } catch {
+    logger.error(`Exception in verifySignature(base64Signature=<redacted>,value=<redacted>,secret=<redacted>): (no error binding)`, { "event.action": "verifySignature", "event.category": "process" });
+    logger.debug(`<<< Exiting verifySignature(base64Signature=<redacted>,value=<redacted>,secret=<redacted>)`, { "event.action": "verifySignature" });
     return false
   }
 }
@@ -84,6 +95,7 @@ const relaxedCookieNameRegEx = /^[!#-:<>-[\]-~]+$/
 const validCookieValueRegEx = /^[ !#-:<-[\]-~]*$/
 
 const trimCookieWhitespace = (value: string): string => {
+  logger.debug(`>>> Entering trimCookieWhitespace(value=<redacted>)`, { "event.action": "trimCookieWhitespace" });
   let start = 0
   let end = value.length
 
@@ -98,15 +110,18 @@ const trimCookieWhitespace = (value: string): string => {
   while (end > start) {
     const charCode = value.charCodeAt(end - 1)
     if (charCode !== 0x20 && charCode !== 0x09) {
+      logger.debug(`trimCookieWhitespace(value=<redacted>): charCode → <${typeof charCode}>`, { "event.action": "trimCookieWhitespace" });
       break
     }
     end--
   }
 
+  logger.debug(`<<< Exiting trimCookieWhitespace(value=<redacted>)`, { "event.action": "trimCookieWhitespace" });
   return start === 0 && end === value.length ? value : value.slice(start, end)
 }
 
 export const parse = (cookie: string, name?: string): Cookie => {
+  logger.debug(`>>> Entering parse(cookie=<redacted>,name=<${typeof name}>)`, { "event.action": "parse" });
   if (name && cookie.indexOf(name) === -1) {
     // Fast-path: return immediately if the demanded-key is not in the cookie string
     return {}
@@ -114,8 +129,10 @@ export const parse = (cookie: string, name?: string): Cookie => {
   const pairs = cookie.split(';')
   const parsedCookie: Cookie = Object.create(null)
   for (const pairStr of pairs) {
+    logger.debug(`parse(cookie=<redacted>,name=<${typeof name}>): pairs → <${typeof pairs}>`, { "event.action": "parse" });
     const valueStartPos = pairStr.indexOf('=')
     if (valueStartPos === -1) {
+      logger.debug(`parse(cookie=<redacted>,name=<${typeof name}>): valueStartPos → <${typeof valueStartPos}>`, { "event.action": "parse" });
       continue
     }
 
@@ -125,6 +142,7 @@ export const parse = (cookie: string, name?: string): Cookie => {
       !relaxedCookieNameRegEx.test(cookieName) ||
       cookieName in parsedCookie
     ) {
+      logger.debug(`parse(cookie=<redacted>,name=<${typeof name}>): cookieName → <redacted>`, { "event.action": "parse" });
       continue
     }
 
@@ -140,6 +158,8 @@ export const parse = (cookie: string, name?: string): Cookie => {
       }
     }
   }
+  logger.debug(`parse(cookie=<redacted>,name=<${typeof name}>): cookieValue → <redacted>`, { "event.action": "parse" });
+  logger.debug(`<<< Exiting parse(cookie=<redacted>,name=<${typeof name}>)`, { "event.action": "parse" });
   return parsedCookie
 }
 
@@ -148,29 +168,36 @@ export const parseSigned = async (
   secret: string | BufferSource,
   name?: string
 ): Promise<SignedCookie> => {
+  logger.debug(`>>> Entering parseSigned(cookie=<redacted>,secret=<redacted>,name=<${typeof name}>)`, { "event.action": "parseSigned" });
   const parsedCookie: SignedCookie = Object.create(null)
   const secretKey = await getCryptoKey(secret)
 
+  logger.debug(`parseSigned(cookie=<redacted>,secret=<redacted>,name=<${typeof name}>): secretKey → <redacted>`, { "event.action": "parseSigned" });
   for (const [key, value] of Object.entries(parse(cookie, name))) {
     const signatureStartPos = value.lastIndexOf('.')
     if (signatureStartPos < 1) {
+      logger.debug(`parseSigned(cookie=<redacted>,secret=<redacted>,name=<${typeof name}>): signatureStartPos → <redacted>`, { "event.action": "parseSigned" });
       continue
     }
 
     const signedValue = value.substring(0, signatureStartPos)
     const signature = value.substring(signatureStartPos + 1)
     if (signature.length !== 44 || !signature.endsWith('=')) {
+      logger.debug(`parseSigned(cookie=<redacted>,secret=<redacted>,name=<${typeof name}>): signedValue → <${typeof signedValue}>`, { "event.action": "parseSigned" });
       continue
     }
 
     const isVerified = await verifySignature(signature, signedValue, secretKey)
     parsedCookie[key] = isVerified ? signedValue : false
+    logger.debug(`parseSigned(cookie=<redacted>,secret=<redacted>,name=<${typeof name}>): isVerified → <${typeof isVerified}>`, { "event.action": "parseSigned" });
   }
 
+  logger.debug(`<<< Exiting parseSigned(cookie=<redacted>,secret=<redacted>,name=<${typeof name}>)`, { "event.action": "parseSigned" });
   return parsedCookie
 }
 
 const _serialize = (name: string, value: string, opt: CookieOptions = {}): string => {
+  logger.debug(`>>> Entering _serialize(name=<${typeof name}>,value=<${typeof value}>,opt=<redacted>)`, { "event.action": "_serialize" });
   if (!validCookieNameRegEx.test(name)) {
     throw new Error('Invalid cookie name')
   }
@@ -255,6 +282,7 @@ const _serialize = (name: string, value: string, opt: CookieOptions = {}): strin
     cookie += '; Partitioned'
   }
 
+  logger.debug(`<<< Exiting _serialize(name=<${typeof name}>,value=<${typeof value}>,opt=<redacted>)`, { "event.action": "_serialize" });
   return cookie
 }
 
@@ -273,8 +301,11 @@ export const serializeSigned = async (
   secret: string | BufferSource,
   opt: CookieOptions = {}
 ): Promise<string> => {
+  logger.debug(`>>> Entering serializeSigned(name=<${typeof name}>,value=<${typeof value}>,secret=<redacted>,opt=<redacted>)`, { "event.action": "serializeSigned" });
   const signature = await makeSignature(value, secret)
   value = `${value}.${signature}`
+  logger.debug(`serializeSigned(name=<${typeof name}>,value=<${typeof value}>,secret=<redacted>,opt=<redacted>): signature → <redacted>`, { "event.action": "serializeSigned" });
   value = encodeURIComponent(value)
+  logger.debug(`<<< Exiting serializeSigned(name=<${typeof name}>,value=<${typeof value}>,secret=<redacted>,opt=<redacted>)`, { "event.action": "serializeSigned" });
   return _serialize(name, value, opt)
 }

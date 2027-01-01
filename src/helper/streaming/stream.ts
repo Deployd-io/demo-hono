@@ -1,6 +1,7 @@
 import type { Context } from '../../context'
 import { StreamingApi } from '../../utils/stream'
 import { isOldBunVersion } from './utils'
+const logger = console;
 
 const contextStash: WeakMap<ReadableStream, Context> = new WeakMap<ReadableStream, Context>()
 
@@ -9,6 +10,7 @@ export const stream = (
   cb: (stream: StreamingApi) => Promise<void>,
   onError?: (e: Error, stream: StreamingApi) => Promise<void>
 ): Response => {
+  logger.debug(`>>> Entering stream(c=<${typeof c}>,cb=<${typeof cb}>,onError=<${typeof onError}>,stream=<<redacted>>)`, { "event.action": "stream" });
   const { readable, writable } = new TransformStream()
   const stream = new StreamingApi(writable, readable)
 

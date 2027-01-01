@@ -7,6 +7,7 @@ import type { Context } from '../../context'
 import { useContext } from '../../context'
 import { useCallback, useState } from '../../hooks'
 import { createContext } from '../context'
+const logger = console;
 
 type FormStatus =
   | {
@@ -30,8 +31,10 @@ export const FormContext: Context<FormStatus> = createContext<FormStatus>({
 
 const actions: Set<Promise<unknown>> = new Set()
 export const registerAction = (action: Promise<unknown>) => {
+  logger.debug(`>>> Entering registerAction(action=<${typeof action}>)`, { "event.action": "registerAction" });
   actions.add(action)
   action.finally(() => actions.delete(action))
+  logger.debug(`<<< Exiting registerAction(action=<${typeof action}>)`, { "event.action": "registerAction" });
 }
 
 /**
@@ -39,6 +42,8 @@ export const registerAction = (action: Promise<unknown>) => {
  * @returns FormStatus
  */
 export const useFormStatus = (): FormStatus => {
+  logger.debug('>>> Entering useFormStatus()', { "event.action": "useFormStatus" });
+  logger.debug('<<< Exiting useFormStatus()', { "event.action": "useFormStatus" });
   return useContext(FormContext)
 }
 

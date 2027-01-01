@@ -1,3 +1,4 @@
+const logger = console;
 // provide utility functions for css helper both on server and client
 export const PSEUDO_GLOBAL_SELECTOR = ':-hono-global'
 export const isPseudoGlobalSelectorRe = new RegExp(`^${PSEUDO_GLOBAL_SELECTOR}{(.*)}$`)
@@ -33,6 +34,7 @@ export const rawCssString = (value: string): CssEscapedString => {
   return {
     [CSS_ESCAPED]: value,
   }
+  logger.debug(`<<< Exiting rawCssString(value=<${typeof value}>)`, { "event.action": "rawCssString" });
 }
 
 /**
@@ -41,15 +43,19 @@ export const rawCssString = (value: string): CssEscapedString => {
  * MIT License, Copyright (c) 2019 Cristian Bote
  */
 const toHash = (str: string): string => {
+  logger.debug(`>>> Entering toHash(str=<${typeof str}>)`, { "event.action": "toHash" });
   let i = 0,
     out = 11
   while (i < str.length) {
     out = (101 * out + str.charCodeAt(i++)) >>> 0
   }
+  logger.debug(`<<< Exiting toHash(str=<${typeof str}>)`, { "event.action": "toHash" });
   return 'css-' + out
 }
 
 const normalizeLabel = (label: string): string => {
+  logger.debug(`>>> Entering normalizeLabel(label=<${typeof label}>)`, { "event.action": "normalizeLabel" });
+  logger.debug(`<<< Exiting normalizeLabel(label=<${typeof label}>)`, { "event.action": "normalizeLabel" });
   return label.trim().replace(/\s+/g, '-')
 }
 
@@ -74,6 +80,7 @@ const isValidKeyframeName = (name: string): boolean =>
 
 const defaultOnInvalidSlug = (slug: string) => {
   console.warn(`Invalid slug: ${slug}`)
+  logger.debug(`<<< Exiting defaultOnInvalidSlug(slug=<${typeof slug}>)`, { "event.action": "defaultOnInvalidSlug" });
 }
 
 const cssStringReStr: string = [
@@ -102,6 +109,8 @@ const minifyCssRe: RegExp = new RegExp(
 )
 
 export const minify = (css: string): string => {
+  logger.debug(`>>> Entering minify(css=<${typeof css}>)`, { "event.action": "minify" });
+  logger.debug(`<<< Exiting minify(css=<${typeof css}>)`, { "event.action": "minify" });
   return css.replace(minifyCssRe, (_, $1, $2, $3, $4) => $1 || $2 || $3 || $4 || '')
 }
 
@@ -140,11 +149,14 @@ export const buildStyleString = (
   strings: TemplateStringsArray,
   values: CssVariableType[]
 ): [string, string, CssClassName[], string[]] => {
+  logger.debug(`>>> Entering buildStyleString(strings=<${typeof strings}>,values=<${typeof values}>)`, { "event.action": "buildStyleString" });
   const selectors: CssClassName[] = []
   const externalClassNames: string[] = []
 
   const label = strings[0].match(/^\s*\/\*(.*?)\*\//)?.[1] || ''
+  logger.debug(`buildStyleString(strings=<${typeof strings}>,values=<${typeof values}>): label → <${typeof label}>`, { "event.action": "buildStyleString" });
   let styleString = ''
+  logger.debug(`buildStyleString(strings=<${typeof strings}>,values=<${typeof values}>): styleString → <${typeof styleString}>`, { "event.action": "buildStyleString" });
   for (let i = 0, len = strings.length; i < len; i++) {
     styleString += strings[i]
     let vArray = values[i]
@@ -195,6 +207,7 @@ export const buildStyleString = (
     }
   }
 
+  logger.debug(`<<< Exiting buildStyleString(strings=<${typeof strings}>,values=<${typeof values}>)`, { "event.action": "buildStyleString" });
   return [label, minify(styleString), selectors, externalClassNames]
 }
 
@@ -204,17 +217,22 @@ export const cssCommon = (
   classNameSlug?: ClassNameSlug,
   onInvalidSlug?: OnInvalidSlug
 ): CssClassName => {
+  logger.debug(`>>> Entering cssCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>)`, { "event.action": "cssCommon" });
   let [label, thisStyleString, selectors, externalClassNames] = buildStyleString(strings, values)
   const isPseudoGlobal = isPseudoGlobalSelectorRe.exec(thisStyleString)
   if (isPseudoGlobal) {
+    logger.debug(`cssCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>): isPseudoGlobal → <${typeof isPseudoGlobal}>`, { "event.action": "cssCommon" });
     thisStyleString = isPseudoGlobal[1]
+    logger.debug(`cssCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>): thisStyleString → <${typeof thisStyleString}>`, { "event.action": "cssCommon" });
   }
   const hash = toHash(label + thisStyleString)
 
+  logger.debug(`cssCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>): hash → <redacted>`, { "event.action": "cssCommon" });
   let customSlug: string | undefined
   if (classNameSlug) {
     const slug = classNameSlug(hash, normalizeLabel(label), thisStyleString)
     if (slug) {
+      logger.debug(`cssCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>): slug → <${typeof slug}>`, { "event.action": "cssCommon" });
       if (isValidClassName(slug)) {
         customSlug = slug
       } else {
@@ -228,6 +246,7 @@ export const cssCommon = (
     isPseudoGlobal ? selectors.map((s) => s[CLASS_NAME]) : [selector, ...externalClassNames]
   ).join(' ')
 
+  logger.debug('>>> Entering className()', { "event.action": "className" });
   return {
     [SELECTOR]: selector,
     [CLASS_NAME]: className,
@@ -235,11 +254,13 @@ export const cssCommon = (
     [SELECTORS]: selectors,
     [EXTERNAL_CLASS_NAMES]: externalClassNames,
   }
+  logger.debug('<<< Exiting className()', { "event.action": "className" });
 }
 
 export const cxCommon = (
   args: (string | boolean | null | undefined | CssClassName)[]
 ): (string | boolean | null | undefined | CssClassName)[] => {
+  logger.debug(`>>> Entering cxCommon(args=<${typeof args}>)`, { "event.action": "cxCommon" });
   for (let i = 0, len = args.length; i < len; i++) {
     const arg = args[i]
     if (typeof arg === 'string') {
@@ -254,6 +275,7 @@ export const cxCommon = (
     }
   }
 
+  logger.debug(`<<< Exiting cxCommon(args=<${typeof args}>)`, { "event.action": "cxCommon" });
   return args
 }
 
@@ -263,13 +285,16 @@ export const keyframesCommon = (
   classNameSlug?: ClassNameSlug,
   onInvalidSlug?: OnInvalidSlug
 ): CssClassName => {
+  logger.debug(`>>> Entering keyframesCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>)`, { "event.action": "keyframesCommon" });
   const [label, styleString] = buildStyleString(strings, values)
   const hash = toHash(label + styleString)
 
+  logger.debug(`keyframesCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>): hash → <redacted>`, { "event.action": "keyframesCommon" });
   let customSlug: string | undefined
   if (classNameSlug) {
     const slug = classNameSlug(hash, normalizeLabel(label), styleString)
     if (slug) {
+      logger.debug(`keyframesCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>): slug → <${typeof slug}>`, { "event.action": "keyframesCommon" });
       if (isValidKeyframeName(slug)) {
         customSlug = slug
       } else {
@@ -285,6 +310,7 @@ export const keyframesCommon = (
     [SELECTORS]: [],
     [EXTERNAL_CLASS_NAMES]: [],
   }
+  logger.debug(`<<< Exiting keyframesCommon(strings=<${typeof strings}>,values=<${typeof values}>,classNameSlug=<${typeof classNameSlug}>,onInvalidSlug=<${typeof onInvalidSlug}>)`, { "event.action": "keyframesCommon" });
 }
 
 type ViewTransitionType = {

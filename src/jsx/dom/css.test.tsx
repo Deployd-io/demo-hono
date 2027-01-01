@@ -8,6 +8,7 @@ import { Style, createCssContext, css, rawCssString } from '../../helper/css'
 import { minify } from '../../helper/css/common'
 import { renderTest } from '../../helper/css/common.case.test'
 import { render } from '.'
+const logger = console;
 
 describe('Style and css for jsx/dom', () => {
   beforeAll(() => {
@@ -29,6 +30,8 @@ describe('Style and css for jsx/dom', () => {
 
   it('<Style />', async () => {
     const App = () => {
+      logger.debug('>>> Entering App()', { "event.action": "App" });
+      logger.debug('<<< Exiting App()', { "event.action": "App" });
       return (
         <div>
           <Style />
@@ -129,6 +132,7 @@ describe('render', () => {
     const root = document.getElementById('root') as HTMLElement
 
     const toString = async (node: JSXNode) => {
+      logger.debug(`>>> Entering toString(node=<${typeof node}>)`, { "event.action": "toString" });
       render(node, root)
       await Promise.resolve()
       const style = root.querySelector('style')
@@ -137,6 +141,7 @@ describe('render', () => {
           [...(style.sheet?.cssRules || [])].map((r) => r.cssText).join('') || ''
         )
       }
+      logger.debug(`<<< Exiting toString(node=<${typeof node}>)`, { "event.action": "toString" });
       return root.innerHTML
     }
 

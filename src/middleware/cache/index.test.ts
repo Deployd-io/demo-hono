@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import type { ExecutionContext } from '../../context'
 import { Hono } from '../../hono'
 import { cache } from '.'
+const logger = console;
 
 // Mock
 type StoreMap = Map<string | Request, Response>
@@ -11,8 +12,11 @@ class MockCache {
   store: StoreMap
 
   constructor(name: string, store: StoreMap) {
+    logger.debug(`>>> Entering constructor(name=<${typeof name}>,store=<${typeof store}>)`, { "event.action": "constructor" });
     this.name = name
     this.store = store
+    logger.debug(`constructor(name=<${typeof name}>,store=<${typeof store}>): this.name → <${typeof this.name}>`, { "event.action": "constructor" });
+    logger.debug(`<<< Exiting constructor(name=<${typeof name}>,store=<${typeof store}>)`, { "event.action": "constructor" });
   }
 
   async match(key: Request | string): Promise<Response | null> {
@@ -20,11 +24,15 @@ class MockCache {
   }
 
   async keys() {
+    logger.debug('>>> Entering keys()', { "event.action": "keys" });
+    logger.debug('<<< Exiting keys()', { "event.action": "keys" });
     return this.store.keys()
   }
 
   async put(key: Request | string, response: Response): Promise<void> {
+    logger.debug(`>>> Entering put(key=<${typeof key}>,response=<${typeof response}>)`, { "event.action": "put" });
     this.store.set(key, response)
+    logger.debug(`<<< Exiting put(key=<${typeof key}>,response=<${typeof response}>)`, { "event.action": "put" });
   }
 }
 
@@ -38,10 +46,14 @@ vi.stubGlobal('caches', {
 
 class Context implements ExecutionContext {
   passThroughOnException(): void {
+    logger.debug('>>> Entering passThroughOnException()', { "event.action": "passThroughOnException" });
+    logger.debug('<<< Exiting passThroughOnException()', { "event.action": "passThroughOnException" });
     throw new Error('Method not implemented.')
   }
   async waitUntil(promise: Promise<unknown>): Promise<void> {
+    logger.debug(`>>> Entering waitUntil(promise=<${typeof promise}>)`, { "event.action": "waitUntil" });
     await promise
+    logger.debug(`<<< Exiting waitUntil(promise=<${typeof promise}>)`, { "event.action": "waitUntil" });
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   props: any
@@ -60,6 +72,7 @@ describe('Customizing Caching Keys', () => {
     })
   )
   app.get('/dynamic-cache-name/', (c) => {
+    logger.debug(`>>> Entering GET_dynamic_cache_name(c=<${typeof c}>)`, { "event.action": "GET_dynamic_cache_name" });
     return c.text('cached')
   })
 
@@ -74,6 +87,7 @@ describe('Customizing Caching Keys', () => {
     })
   )
   app.get('/dynamic-cache-key/', (c) => {
+    logger.debug(`>>> Entering GET_dynamic_cache_key(c=<${typeof c}>)`, { "event.action": "GET_dynamic_cache_key" });
     return c.text('cached')
   })
 
@@ -86,6 +100,7 @@ describe('Customizing Caching Keys', () => {
     })
   )
   app.get('/dynamic-cache/', (c) => {
+    logger.debug(`>>> Entering GET_dynamic_cache(c=<${typeof c}>)`, { "event.action": "GET_dynamic_cache" });
     return c.text('cached')
   })
 
@@ -124,6 +139,7 @@ describe('Cache Middleware', () => {
   // You don't have to set `wait: true`.
   app.use('/wait/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'max-age=10' }))
   app.get('/wait/', (c) => {
+    logger.debug(`>>> Entering GET_wait(c=<${typeof c}>)`, { "event.action": "GET_wait" });
     c.header('X-Count', `${count}`)
     count++
     return c.text('cached')
@@ -132,12 +148,14 @@ describe('Cache Middleware', () => {
   // Default, use `waitUntil`
   app.use('/not-wait/*', cache({ cacheName: 'my-app-v1', cacheControl: 'max-age=10' }))
   app.get('/not-wait/', (c) => {
+    logger.debug(`>>> Entering GET_not_wait(c=<${typeof c}>)`, { "event.action": "GET_not_wait" });
     return c.text('not cached')
   })
 
   app.use('/wait2/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'max-age=10' }))
   app.use('/wait2/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'Max-Age=20' }))
   app.get('/wait2/', (c) => {
+    logger.debug(`>>> Entering GET_wait2(c=<${typeof c}>)`, { "event.action": "GET_wait2" });
     return c.text('cached')
   })
 
@@ -147,28 +165,33 @@ describe('Cache Middleware', () => {
     cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'private' })
   )
   app.get('/wait3/private/', (c) => {
+    logger.debug(`>>> Entering GET_wait3_private(c=<${typeof c}>)`, { "event.action": "GET_wait3_private" });
     return c.text('cached')
   })
 
   app.use('/wait4/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'max-age=10' }))
   app.get('/wait4/', (c) => {
+    logger.debug(`>>> Entering GET_wait4(c=<${typeof c}>)`, { "event.action": "GET_wait4" });
     c.header('Cache-Control', 'private')
     return c.text('cached')
   })
 
   app.use('/wait5/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'max-age=10' }))
   app.get('/wait5/', (c) => {
+    logger.debug(`>>> Entering GET_wait5(c=<${typeof c}>)`, { "event.action": "GET_wait5" });
     c.header('Cache-Control', 'Max-Age=3600')
     return c.text('cached')
   })
 
   app.use('/vary1/*', cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept'] }))
   app.get('/vary1/', (c) => {
+    logger.debug(`>>> Entering GET_vary1(c=<${typeof c}>)`, { "event.action": "GET_vary1" });
     return c.text('cached')
   })
 
   app.use('/vary2/*', cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept'] }))
   app.get('/vary2/', (c) => {
+    logger.debug(`>>> Entering GET_vary2(c=<${typeof c}>)`, { "event.action": "GET_vary2" });
     c.header('Vary', 'Accept-Encoding')
     return c.text('cached')
   })
@@ -178,6 +201,7 @@ describe('Cache Middleware', () => {
     cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept', 'Accept-Encoding'] })
   )
   app.get('/vary3/', (c) => {
+    logger.debug(`>>> Entering GET_vary3(c=<${typeof c}>)`, { "event.action": "GET_vary3" });
     c.header('Vary', 'Accept-Language')
     return c.text('cached')
   })
@@ -187,12 +211,14 @@ describe('Cache Middleware', () => {
     cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept', 'Accept-Encoding'] })
   )
   app.get('/vary4/', (c) => {
+    logger.debug(`>>> Entering GET_vary4(c=<${typeof c}>)`, { "event.action": "GET_vary4" });
     c.header('Vary', 'Accept, Accept-Language')
     return c.text('cached')
   })
 
   app.use('/vary5/*', cache({ cacheName: 'my-app-v1', wait: true, vary: 'Accept' }))
   app.get('/vary5/', (c) => {
+    logger.debug(`>>> Entering GET_vary5(c=<${typeof c}>)`, { "event.action": "GET_vary5" });
     return c.text('cached with Accept and Accept-Encoding headers')
   })
 
@@ -201,18 +227,21 @@ describe('Cache Middleware', () => {
     cache({ cacheName: 'my-app-v1', wait: true, vary: 'Accept, Accept-Encoding' })
   )
   app.get('/vary6/', (c) => {
+    logger.debug(`>>> Entering GET_vary6(c=<${typeof c}>)`, { "event.action": "GET_vary6" });
     c.header('Vary', 'Accept, Accept-Language')
     return c.text('cached with Accept and Accept-Encoding headers as array')
   })
 
   app.use('/vary7/*', cache({ cacheName: 'my-app-v1', wait: true, vary: ['Accept'] }))
   app.get('/vary7/', (c) => {
+    logger.debug(`>>> Entering GET_vary7(c=<${typeof c}>)`, { "event.action": "GET_vary7" });
     c.header('Vary', '*')
     return c.text('cached')
   })
 
   app.use('/default/*', cache({ cacheName: 'my-app-v1', wait: true, cacheControl: 'max-age=10' }))
   app.all('/default/:code/', (c) => {
+    logger.debug(`>>> Entering ALL_default_code(c=<${typeof c}>)`, { "event.action": "ALL_default_code" });
     const code = parseInt(c.req.param('code'))
     // Intended to avoid the following error: `RangeError: init[“status”] must be in the range of 200 to 599, inclusive.`
     const res = {
@@ -233,6 +262,7 @@ describe('Cache Middleware', () => {
     })
   )
   app.get('/custom/:code/', (c) => {
+    logger.debug(`>>> Entering GET_custom_code(c=<${typeof c}>)`, { "event.action": "GET_custom_code" });
     const code = parseInt(c.req.param('code'))
     // Intended to avoid the following error: `RangeError: init[“status”] must be in the range of 200 to 599, inclusive.`
     const res = {
@@ -387,6 +417,7 @@ describe('Cache Middleware', () => {
     const app = new Hono()
     app.use(cache({ cacheName: 'my-app-v1', cacheControl: 'max-age=10' }))
     app.get('/', (c) => {
+      logger.debug(`>>> Entering GET_root(c=<${typeof c}>)`, { "event.action": "GET_root" });
       return c.text('cached')
     })
     expect(caches).toBeUndefined()
@@ -433,6 +464,7 @@ describe('Cache Middleware', () => {
 
 describe('Cache Skipping Logic', () => {
   const stubStoreBackedCache = () => {
+    logger.debug('>>> Entering stubStoreBackedCache()', { "event.action": "stubStoreBackedCache" });
     const store = new Map<string | Request, Response>()
     const mockCache = {
       match: vi.fn((key: string | Request) => Promise.resolve(store.get(key)?.clone())),
@@ -447,6 +479,7 @@ describe('Cache Skipping Logic', () => {
       open: vi.fn().mockResolvedValue(mockCache),
     })
 
+    logger.debug('<<< Exiting stubStoreBackedCache()', { "event.action": "stubStoreBackedCache" });
     return { mockCache }
   }
 
@@ -785,11 +818,14 @@ describe('Cache Skipping Logic', () => {
     })
 
     const request = () => {
+      logger.debug('>>> Entering request()', { "event.action": "request" });
       const body = new ReadableStream({
         start(controller) {
+          logger.debug(`>>> Entering start(controller=<${typeof controller}>)`, { "event.action": "start" });
           controller.enqueue(new TextEncoder().encode('ab'))
           controller.enqueue(new TextEncoder().encode('cde'))
           controller.close()
+          logger.debug(`<<< Exiting start(controller=<${typeof controller}>)`, { "event.action": "start" });
         },
       })
       return app.request('/resource', {
@@ -802,6 +838,7 @@ describe('Cache Skipping Logic', () => {
         duplex: 'half',
       } as RequestInit & { duplex: 'half' })
     }
+    logger.debug('<<< Exiting request()', { "event.action": "request" });
 
     await request()
     const res = await request()
@@ -999,8 +1036,10 @@ describe('Cache Skipping Logic', () => {
         })
       )
       app.get('/resource', (c) => {
+        logger.debug(`>>> Entering GET_resource(c=<${typeof c}>)`, { "event.action": "GET_resource" });
         getCount++
         c.header('X-Count', `${getCount}`)
+        logger.debug(`<<< Exiting GET_resource(c=<${typeof c}>)`, { "event.action": "GET_resource" });
         return c.text('get response')
       })
       app.on('QUERY', '/resource', (c) => {
@@ -1142,8 +1181,10 @@ describe('Cache Skipping Logic', () => {
       return c.text('get response')
     })
     app.post('/resource', (c) => {
+      logger.debug(`>>> Entering POST_resource(c=<${typeof c}>)`, { "event.action": "POST_resource" });
       postCount++
       c.header('X-Count', `${postCount}`)
+      logger.debug(`<<< Exiting POST_resource(c=<${typeof c}>)`, { "event.action": "POST_resource" });
       return c.text('post response')
     })
 

@@ -1,10 +1,13 @@
 /** @jsxImportSource ../ */
 import { useState, useSyncExternalStore } from '..'
+const logger = console;
 
 describe('useState', () => {
   it('should be rendered with initial state', () => {
     const Component = () => {
+      logger.debug('>>> Entering Component()', { "event.action": "Component" });
       const [state] = useState('hello')
+      logger.debug('<<< Exiting Component()', { "event.action": "Component" });
       return <span>{state}</span>
     }
     const template = <Component />
@@ -19,7 +22,9 @@ describe('useSyncExternalStore', () => {
     const getSnapshot = vi.fn()
     const getServerSnapshot = vi.fn(() => 100)
     const App = () => {
+      logger.debug('>>> Entering App()', { "event.action": "App" });
       const count = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+      logger.debug('<<< Exiting App()', { "event.action": "App" });
       return <div>{count}</div>
     }
     const template = <App />

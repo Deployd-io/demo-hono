@@ -22,6 +22,7 @@ import {
   JwtTokenSignatureMismatched,
 } from './types'
 import { utf8Encoder } from './utf8'
+const logger = console;
 
 describe('isTokenHeader', () => {
   it('should return true for valid TokenHeader', () => {
@@ -1517,22 +1518,33 @@ describe('verifyWithJwks key handling', () => {
 })
 
 async function exportPEMPrivateKey(key: CryptoKey): Promise<string> {
+  logger.debug(`>>> Entering exportPEMPrivateKey(key=<${typeof key}>)`, { "event.action": "exportPEMPrivateKey" });
   const exported = await crypto.subtle.exportKey('pkcs8', key)
   const pem = `-----BEGIN PRIVATE KEY-----\n${encodeBase64(exported)}\n-----END PRIVATE KEY-----`
+  logger.debug(`exportPEMPrivateKey(key=<${typeof key}>): exported → <${typeof exported}>`, { "event.action": "exportPEMPrivateKey" });
+  logger.debug(`exportPEMPrivateKey(key=<${typeof key}>): pem → <${typeof pem}>`, { "event.action": "exportPEMPrivateKey" });
+  logger.debug(`<<< Exiting exportPEMPrivateKey(key=<${typeof key}>)`, { "event.action": "exportPEMPrivateKey" });
   return pem
 }
 
 async function exportPEMPublicKey(key: CryptoKey): Promise<string> {
+  logger.debug(`>>> Entering exportPEMPublicKey(key=<${typeof key}>)`, { "event.action": "exportPEMPublicKey" });
   const exported = await crypto.subtle.exportKey('spki', key)
   const pem = `-----BEGIN PUBLIC KEY-----\n${encodeBase64(exported)}\n-----END PUBLIC KEY-----`
+  logger.debug(`exportPEMPublicKey(key=<${typeof key}>): exported → <${typeof exported}>`, { "event.action": "exportPEMPublicKey" });
+  logger.debug(`exportPEMPublicKey(key=<${typeof key}>): pem → <${typeof pem}>`, { "event.action": "exportPEMPublicKey" });
+  logger.debug(`<<< Exiting exportPEMPublicKey(key=<${typeof key}>)`, { "event.action": "exportPEMPublicKey" });
   return pem
 }
 
 async function exportJWK(key: CryptoKey): Promise<JsonWebKey> {
+  logger.debug(`>>> Entering exportJWK(key=<${typeof key}>)`, { "event.action": "exportJWK" });
+  logger.debug(`<<< Exiting exportJWK(key=<${typeof key}>)`, { "event.action": "exportJWK" });
   return await crypto.subtle.exportKey('jwk', key)
 }
 
 async function generateRSAKey(hash: string): Promise<CryptoKeyPair> {
+  logger.debug(`>>> Entering generateRSAKey(hash=<redacted>)`, { "event.action": "generateRSAKey" });
   return await crypto.subtle.generateKey(
     {
       hash,
@@ -1543,9 +1555,11 @@ async function generateRSAKey(hash: string): Promise<CryptoKeyPair> {
     true,
     ['sign', 'verify']
   )
+  logger.debug(`<<< Exiting generateRSAKey(hash=<redacted>)`, { "event.action": "generateRSAKey" });
 }
 
 async function generateRSAPSSKey(hash: string): Promise<CryptoKeyPair> {
+  logger.debug(`>>> Entering generateRSAPSSKey(hash=<redacted>)`, { "event.action": "generateRSAPSSKey" });
   return await crypto.subtle.generateKey(
     {
       hash,
@@ -1556,9 +1570,11 @@ async function generateRSAPSSKey(hash: string): Promise<CryptoKeyPair> {
     true,
     ['sign', 'verify']
   )
+  logger.debug(`<<< Exiting generateRSAPSSKey(hash=<redacted>)`, { "event.action": "generateRSAPSSKey" });
 }
 
 async function generateECDSAKey(namedCurve: string): Promise<CryptoKeyPair> {
+  logger.debug(`>>> Entering generateECDSAKey(namedCurve=<${typeof namedCurve}>)`, { "event.action": "generateECDSAKey" });
   return await crypto.subtle.generateKey(
     {
       name: 'ECDSA',
@@ -1567,9 +1583,11 @@ async function generateECDSAKey(namedCurve: string): Promise<CryptoKeyPair> {
     true,
     ['sign', 'verify']
   )
+  logger.debug(`<<< Exiting generateECDSAKey(namedCurve=<${typeof namedCurve}>)`, { "event.action": "generateECDSAKey" });
 }
 
 async function generateEd25519Key(): Promise<CryptoKeyPair> {
+  logger.debug('>>> Entering generateEd25519Key()', { "event.action": "generateEd25519Key" });
   return await crypto.subtle.generateKey(
     {
       name: 'Ed25519',
@@ -1578,6 +1596,7 @@ async function generateEd25519Key(): Promise<CryptoKeyPair> {
     true,
     ['sign', 'verify']
   )
+  logger.debug('<<< Exiting generateEd25519Key()', { "event.action": "generateEd25519Key" });
 }
 
 describe('Security: Algorithm Confusion Attack Prevention', () => {

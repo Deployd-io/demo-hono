@@ -1,6 +1,7 @@
 // Summarize NDJSON results produced by `HONO_JSON=1 bench.mts`.
 // Usage: bun summarize.mts <results.ndjson> <base-label>
 import { readFileSync } from 'node:fs'
+const logger = console;
 
 const [file, baseLabel = 'base'] = process.argv.slice(2)
 
@@ -25,8 +26,11 @@ for (const line of lines) {
 }
 
 const median = (xs: number[]): number => {
+logger.debug(`>>> Entering median(xs=<${typeof xs}>)`, { "event.action": "median" });
   const s = [...xs].sort((a, b) => a - b)
   const mid = Math.floor(s.length / 2)
+logger.debug(`median(xs=<${typeof xs}>): s → <${typeof s}>`, { "event.action": "median" });
+logger.debug(`median(xs=<${typeof xs}>): mid → <${typeof mid}>`, { "event.action": "median" });
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
 }
 

@@ -4,6 +4,7 @@ import { Style, css } from '../../src/helper/css/index.ts'
 import { Suspense, renderToReadableStream } from '../../src/jsx/streaming.ts'
 import type { HtmlEscapedString } from '../../src/utils/html.ts'
 import { HtmlEscapedCallbackPhase, resolveCallback } from '../../src/utils/html.ts'
+const logger = console;
 
 Deno.test('JSX', () => {
   const Component = ({ name }: { name: string }) => <span>{name}</span>
@@ -55,9 +56,11 @@ Deno.test('JSX: Async Component', async () => {
 
 Deno.test('JSX: Suspense', async () => {
   const Content = () => {
+    logger.debug('>>> Entering Content()', { "event.action": "Content" });
     const content = new Promise<HtmlEscapedString>((resolve) =>
       setTimeout(() => resolve(<h1>Hello</h1>), 10)
     )
+    logger.debug('<<< Exiting Content()', { "event.action": "Content" });
     return content
   }
 

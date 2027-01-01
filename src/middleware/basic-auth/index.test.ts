@@ -1,6 +1,7 @@
 import { createHash } from 'crypto'
 import { Hono } from '../../hono'
 import { basicAuth } from '.'
+const logger = console;
 
 describe('Basic Auth by Middleware', () => {
   let handlerExecuted: boolean
@@ -120,46 +121,56 @@ describe('Basic Auth by Middleware', () => {
   )
 
   app.get('/auth/*', (c) => {
+    logger.debug(`>>> Entering GET_auth(c=<${typeof c}>)`, { "event.action": "GET_auth" });
     handlerExecuted = true
     return c.text('auth')
   })
   app.get('/auth-unicode/*', (c) => {
+    logger.debug(`>>> Entering GET_auth_unicode(c=<${typeof c}>)`, { "event.action": "GET_auth_unicode" });
     handlerExecuted = true
     return c.text('auth')
   })
   app.get('/auth-multi/*', (c) => {
+    logger.debug(`>>> Entering GET_auth_multi(c=<${typeof c}>)`, { "event.action": "GET_auth_multi" });
     handlerExecuted = true
     return c.text('auth')
   })
   app.get('/auth-override-func/*', (c) => {
+    logger.debug(`>>> Entering GET_auth_override_func(c=<${typeof c}>)`, { "event.action": "GET_auth_override_func" });
     handlerExecuted = true
     return c.text('auth')
   })
 
   app.get('/nested/*', (c) => {
+    logger.debug(`>>> Entering GET_nested(c=<${typeof c}>)`, { "event.action": "GET_nested" });
     handlerExecuted = true
     return c.text('nested')
   })
 
   app.get('/verify-user', (c) => {
+    logger.debug(`>>> Entering GET_verify_user(c=<${typeof c}>)`, { "event.action": "GET_verify_user" });
     handlerExecuted = true
     return c.text('verify-user')
   })
 
   app.get('/auth-custom-invalid-user-message-string/*', (c) => {
+    logger.debug(`>>> Entering GET_auth_custom_invalid_user_message_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_user_message_string" });
     handlerExecuted = true
     return c.text('auth')
   })
   app.get('/auth-custom-invalid-user-message-object/*', (c) => {
+    logger.debug(`>>> Entering GET_auth_custom_invalid_user_message_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_user_message_object" });
     handlerExecuted = true
     return c.text('auth')
   })
   app.get('/auth-custom-invalid-user-message-function-string/*', (c) => {
+    logger.debug(`>>> Entering GET_auth_custom_invalid_user_message_function_string(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_user_message_function_string" });
     handlerExecuted = true
     return c.text('auth')
   })
 
   app.get('/auth-custom-invalid-user-message-function-object/*', (c) => {
+    logger.debug(`>>> Entering GET_auth_custom_invalid_user_message_function_object(c=<${typeof c}>)`, { "event.action": "GET_auth_custom_invalid_user_message_function_object" });
     handlerExecuted = true
     return c.text('auth')
   })

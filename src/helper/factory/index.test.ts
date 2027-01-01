@@ -8,6 +8,7 @@ import type { ContentfulStatusCode } from '../../utils/http-status'
 import type { Equal, Expect } from '../../utils/types'
 import { validator } from '../../validator'
 import { createFactory, createMiddleware } from './index'
+const logger = console;
 
 describe('createMiddleware', () => {
   type Env = { Variables: { foo: string } }
@@ -22,6 +23,7 @@ describe('createMiddleware', () => {
     })
 
   const route = app.get('/message', mw('Hello Middleware'), (c) => {
+    logger.debug(`>>> Entering GET_message(c=<${typeof c}>)`, { "event.action": "GET_message" });
     return c.text(`Hey, ${c.var.foo}`)
   })
 
@@ -52,6 +54,7 @@ describe('createMiddleware', () => {
     app.get(
       '/',
       createMiddleware<{ Variables: Variables }>(async (c, next) => {
+        logger.debug(`>>> Entering GET_root(c=<${typeof c}>,next=<${typeof next}>)`, { "event.action": "GET_root" });
         await next()
       }),
       createMiddleware(async (c, next) => {

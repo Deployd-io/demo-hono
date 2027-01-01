@@ -9,6 +9,7 @@ import {
 // run tests by old style jsx default
 // hono/jsx/jsx-runtime and hono/jsx/dom/jsx-runtime are tested in their respective settings
 import { createContext as createContextDom, render, useContext as useContextDom, useState } from '.' // for dom
+const logger = console;
 
 runner('Common', createContextCommon, useContextCommon)
 runner('DOM', createContextDom, useContextDom)
@@ -18,6 +19,7 @@ function runner(
   createContext: typeof createContextCommon,
   useContext: typeof useContextCommon
 ) {
+  logger.debug(`>>> Entering runner(name=<${typeof name}>,createContext=<${typeof createContext}>,useContext=<${typeof useContext}>)`, { "event.action": "runner" });
   describe(name, () => {
     beforeAll(() => {
       global.requestAnimationFrame = (cb) => setTimeout(cb)
@@ -39,10 +41,13 @@ function runner(
       it('simple context', async () => {
         const Context = createContext(0)
         const Content = () => {
+          logger.debug('>>> Entering Content()', { "event.action": "Content" });
           const num = useContext(Context)
+          logger.debug('<<< Exiting Content()', { "event.action": "Content" });
           return <p>{num}</p>
         }
         const Component = () => {
+          logger.debug('>>> Entering Component()', { "event.action": "Component" });
           return (
             <Context.Provider value={1}>
               <Content />
@@ -151,7 +156,9 @@ function runner(
       it('inside Suspense', async () => {
         const promise = Promise.resolve(2)
         const AsyncComponent = () => {
+          logger.debug('>>> Entering AsyncComponent()', { "event.action": "AsyncComponent" });
           const num = use(promise)
+          logger.debug('<<< Exiting AsyncComponent()', { "event.action": "AsyncComponent" });
           return <p>{num}</p>
         }
         const Context = createContext(0)
@@ -181,4 +188,5 @@ function runner(
       })
     })
   })
+  logger.debug(`<<< Exiting runner(name=<${typeof name}>,createContext=<${typeof createContext}>,useContext=<${typeof useContext}>)`, { "event.action": "runner" });
 }

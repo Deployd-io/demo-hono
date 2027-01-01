@@ -1,13 +1,16 @@
 import type { RunnerTestSuite } from 'vitest'
 import type { ParamIndexMap, Params, Router } from '../router'
+const logger = console;
 
 const getSuiteHierarchy = (suite?: RunnerTestSuite) => {
+  logger.debug(`>>> Entering getSuiteHierarchy(suite=<${typeof suite}>)`, { "event.action": "getSuiteHierarchy" });
   const res: RunnerTestSuite[] = []
   let s: RunnerTestSuite | undefined = suite
   while (s) {
     res.unshift(s)
     s = s.suite
   }
+  logger.debug(`<<< Exiting getSuiteHierarchy(suite=<${typeof suite}>)`, { "event.action": "getSuiteHierarchy" });
   return res
 }
 
@@ -21,6 +24,7 @@ export const runTest = ({
   }[]
   newRouter: <T>() => Router<T>
 }) => {
+  logger.debug(`>>> Entering runTest(skip=<${typeof skip}>)`, { "event.action": "runTest" });
   describe('Common', () => {
     type Match = (method: string, path: string) => { handler: string; params: Params }[]
     let router: Router<string>
@@ -45,6 +49,7 @@ export const runTest = ({
                 handler: r[0],
                 params: Object.keys(r[1]).reduce(
                   (acc, key) => {
+                    logger.debug(`runTest(skip=<${typeof skip}>): match → <${typeof match}>`, { "event.action": "runTest" });
                     acc[key] = stash[(r[1] as ParamIndexMap)[key]]
                     return acc
                   },
